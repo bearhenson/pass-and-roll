@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rawScore, availableScores, totals, categoriesFor } from '../src/engine/scoring.js';
+import { rawScore, availableScores, totals, categoriesFor, celebrations } from '../src/engine/scoring.js';
 
 // d('34456') -> plain dice; d('34456', 'rrgbb') -> rainbow dice
 const C = { r: 'red', g: 'green', b: 'blue' };
@@ -84,4 +84,12 @@ test('Joker: if all lower boxes are filled, take a zero in an upper box', () => 
   const opts = availableScores(scores, d('44444'), 'classic');
   assert.ok(Object.values(opts).every((v) => v === 0));
   assert.ok('ones' in opts && !('fours' in opts));
+});
+
+test('celebrations: 5 of a kind, flush, both, or nothing', () => {
+  assert.deepEqual(celebrations(d('44444')), ['fiveKind']);
+  assert.deepEqual(celebrations(d('12345', 'ggggg')), ['flush']);
+  assert.deepEqual(celebrations(d('66666', 'bbbbb')), ['fiveKind', 'flush']);
+  assert.deepEqual(celebrations(d('12345', 'ggggr')), []);
+  assert.deepEqual(celebrations([{ value: null, color: null }, ...d('4444')]), []);
 });

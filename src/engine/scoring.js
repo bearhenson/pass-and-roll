@@ -48,6 +48,21 @@ export function isFiveKind(dice) {
   return dice.length === 5 && counts(dice)[0] === 5;
 }
 
+// All five dice the same color (Rainbow only).
+export function isFlush(dice) {
+  return dice.length === 5 && dice[0].color != null && dice.every((d) => d.color === dice[0].color);
+}
+
+// Special rolls worth celebrating, in the order the UI should announce them.
+// Returns [] if the dice haven't been rolled yet.
+export function celebrations(dice) {
+  if (dice.some((d) => d.value == null)) return [];
+  const out = [];
+  if (isFiveKind(dice)) out.push('fiveKind');
+  if (isFlush(dice)) out.push('flush');
+  return out;
+}
+
 function hasRun(dice, length) {
   const v = new Set(dice.map((d) => d.value));
   for (let start = 1; start + length - 1 <= 6; start++) {

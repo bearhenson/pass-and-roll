@@ -60,7 +60,16 @@ button { font: inherit; cursor: pointer; }
 /* Game header */
 .topbar { display: flex; justify-content: space-between; align-items: center; color: #e6f2eb; margin-bottom: 10px; }
 .topbar .turn { font-size: 1.25rem; font-weight: 700; color: #fff; }
-.topbar button { background: #ffffff1f; color: #fff; border: 0; border-radius: 10px; padding: 8px 12px; }
+.topbar-actions { display: flex; gap: 8px; }
+.topbar button { background: #ffffff1f; color: #fff; border: 0; border-radius: 10px; padding: 8px 14px; min-height: 44px; }
+
+/* Dice, hint and Roll button stay on screen while you scroll the scorecard */
+.play {
+  position: sticky; top: 0; z-index: 5; padding: 6px 0 12px; margin: 0 -16px; padding-inline: 16px;
+  background: linear-gradient(var(--felt) 85%, transparent);
+}
+.scorecard-card { margin-top: 4px; padding: 10px; }
+.danger { width: 100%; padding: 14px; border-radius: 14px; border: 2px solid var(--red); background: #fff; color: var(--red); font-weight: 700; font-size: 1.05rem; }
 
 /* Dice */
 .tray { display: flex; justify-content: center; gap: clamp(6px, 2.5vw, 14px); margin: 8px 0 14px; }
@@ -82,25 +91,71 @@ button { font: inherit; cursor: pointer; }
   content: "HELD"; position: absolute; bottom: -24px; left: 0; right: 0; text-align: center;
   color: var(--accent); font-size: .7rem; font-weight: 800; letter-spacing: 1px;
 }
-.die.rolling { animation: shake .35s ease-in-out; }
-@keyframes shake {
-  0%,100% { transform: rotate(0); } 25% { transform: rotate(-14deg) translateY(-6px); } 75% { transform: rotate(12deg) translateY(-3px); }
+.die.rolling { animation: tumble .52s cubic-bezier(.3,.7,.4,1) both; }
+.die.rolling:nth-child(2) { animation-duration: .48s; animation-name: tumble-b; }
+.die.rolling:nth-child(3) { animation-duration: .55s; }
+.die.rolling:nth-child(4) { animation-duration: .46s; animation-name: tumble-b; }
+.die.rolling:nth-child(5) { animation-duration: .5s; }
+@keyframes tumble {
+  0% { transform: translateY(-28px) rotate(-200deg) scale(.85); }
+  45% { transform: translateY(4px) rotate(-30deg) scale(1.04); }
+  65% { transform: translateY(-8px) rotate(10deg); }
+  85% { transform: translateY(1px) rotate(-3deg); }
+  100% { transform: translateY(0) rotate(0); }
 }
-.hint { text-align: center; color: #cfe3d8; min-height: 1.4em; margin: 32px 0 10px; font-size: .95rem; }
+@keyframes tumble-b {
+  0% { transform: translateY(-22px) rotate(220deg) scale(.85); }
+  45% { transform: translateY(3px) rotate(25deg) scale(1.04); }
+  65% { transform: translateY(-6px) rotate(-8deg); }
+  85% { transform: translateY(1px) rotate(2deg); }
+  100% { transform: translateY(0) rotate(0); }
+}
+
+/* Celebration: a banner plus falling confetti. Taps pass through it. */
+.celebration { position: fixed; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; display: grid; place-items: center; }
+.celebration .banner {
+  background: var(--accent); color: var(--accent-ink); font-size: clamp(1.8rem, 9vw, 3rem); font-weight: 900;
+  padding: 14px 28px; border-radius: 18px; max-width: 88vw; text-align: center; line-height: 1.15; box-shadow: 0 10px 30px rgba(0,0,0,.4);
+  animation: pop 2.6s ease-out both;
+}
+.celebration.red .banner { background: var(--red); color: #fff; }
+.celebration.green .banner { background: var(--green); color: #fff; }
+.celebration.blue .banner { background: var(--blue); color: #fff; }
+.celebration i {
+  position: absolute; top: -20px; left: var(--x); width: 10px; height: 14px; border-radius: 2px; background: var(--c);
+  animation: fall 2.2s var(--d) ease-in both;
+}
+@keyframes pop {
+  0% { transform: scale(.3); opacity: 0; } 12% { transform: scale(1.12); opacity: 1; } 20% { transform: scale(1); }
+  80% { opacity: 1; } 100% { opacity: 0; transform: scale(.95); }
+}
+@keyframes fall { to { transform: translateY(110vh) rotate(var(--r)); } }
+.secondary-dark { width: 100%; padding: 12px; border-radius: 14px; border: 2px solid var(--line); background: #fff; font-weight: 600; }
+.hint { text-align: center; color: #cfe3d8; min-height: 1.4em; margin: 30px 0 8px; font-size: .95rem; }
+
+/* Color shapes so Rainbow dice don't rely on color alone: red ▲, green ◆, blue ■ */
+.mark { display: block; width: 40%; height: 40%; margin: auto; background: #fff; opacity: .9; }
+.mark.red { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.mark.green { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.mark.blue { clip-path: inset(8% round 1px); }
+.swatch.mark { display: inline-block; opacity: 1; }
+.swatch.red { background: var(--red); } .swatch.green { background: var(--green); } .swatch.blue { background: var(--blue); }
 
 /* Scorecard */
 .scorecard { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.scorecard th, .scorecard td { padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: center; }
-.scorecard th:first-child, .scorecard td:first-child { text-align: left; white-space: nowrap; }
+.scorecard th, .scorecard td { padding: 4px 4px; border-bottom: 1px solid var(--line); text-align: center; }
+.scorecard th:first-child, .scorecard td:first-child { text-align: left; line-height: 1.15; }
+.scorecard tbody tr:not(.section):not(.sub):not(.grand) td { height: 44px; }
 .scorecard thead th { font-size: .85rem; max-width: 80px; overflow: hidden; text-overflow: ellipsis; }
 .scorecard thead th.current { color: var(--felt); text-decoration: underline 3px var(--accent); text-underline-offset: 4px; }
 .scorecard .section td { background: #f4f1e6; font-size: .8rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
 .scorecard .sub td { color: var(--muted); font-size: .9rem; }
 .scorecard .grand td { font-weight: 800; font-size: 1.05rem; border-bottom: 0; }
 .scorecard td.current { background: #fbf6e3; }
-.swatch { display: inline-block; width: .8em; height: .8em; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.swatch { display: inline-block; width: .95em; height: .95em; margin: 0 6px 0 0; vertical-align: -2px; }
+.togo { color: var(--muted); font-size: .75rem; white-space: nowrap; }
 .option {
-  width: 100%; min-height: 34px; border: 2px dashed var(--accent); background: #fff8df;
+  width: 100%; min-height: 44px; border: 2px dashed var(--accent); background: #fff8df;
   border-radius: 8px; font-weight: 700; color: var(--accent-ink);
 }
 .option.zero { border-color: #ccc; background: #f7f7f7; color: var(--muted); }
@@ -116,4 +171,8 @@ button { font: inherit; cursor: pointer; }
 .standings li { display: flex; justify-content: space-between; padding: 10px 4px; border-bottom: 1px solid var(--line); font-size: 1.1rem; }
 .standings li:first-child { font-weight: 800; }
 
-@media (prefers-reduced-motion: reduce) { .die, .die.rolling { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .die, .die.rolling { animation: none; transition: none; }
+  .celebration .banner { animation: fade 2.6s linear both; }
+}
+@keyframes fade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
