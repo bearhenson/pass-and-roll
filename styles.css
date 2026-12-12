@@ -641,3 +641,10 @@ details[open] .chev { transform: rotate(90deg); }
   to { transform: translate(calc(var(--cup-dx) + 7%), calc(var(--cup-dy) - 5%)) rotate(9deg); }
 }
 .die3d.in-cup, .dice-table .shadow.in-cup { opacity: 0; }
+
+/* Upper bonus earned: a green banner, and the bonus bar on the scorecard glows. */
+.celebration.bonus .banner { background: linear-gradient(#3ee09a, #17a86d); color: #fff; box-shadow: 0 8px 0 #0f7a4e, 0 20px 50px rgba(0,0,0,.45); }
+.bonus.just-got { animation: bonus-glow 1.4s ease-out; border-radius: 99px; }
+.bonus.just-got .bar i { animation: bonus-bar .9s var(--spring); }
+@keyframes bonus-glow { 0% { box-shadow: 0 0 0 0 rgba(47, 212, 138, .9); background: rgba(47, 212, 138, .25); } 100% { box-shadow: 0 0 0 14px rgba(47, 212, 138, 0); background: transparent; } }
+@keyframes bonus-bar { 0% { transform: scaleY(1); } 40% { transform: scaleY(2.2); } 100% { transform: scaleY(1); } }

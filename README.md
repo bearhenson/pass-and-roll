@@ -34,7 +34,7 @@ On iPhone or iPad, open the link in Safari, tap **Share**, then **Add to Home Sc
 - A big-tile scorecard with large, easy-to-read labels and numbers. It shows what each box would score as soon as the dice settle.
 - **Rolls left in words** on the Roll button ("3 rolls left", "Last roll" in red, then "No rolls left").
 - Tap a box, then confirm with the button, which names your choice and its points (for example **Confirm Full House 25**). Tapping the box again also confirms, so mis-taps don't count.
-- An **upper bonus progress bar** (63 points for +35).
+- An **upper bonus progress bar** (63 points for +35). Reaching it sets off a celebration: confetti, a fanfare, a green **Top Bonus! +35** banner with the player's name, and the bar glows.
 - **Undo** the last score. It stays available until the next player rolls.
 - **Coach hints** (Menu): a 💡 highlights a good box after your last roll, or right away for a great roll.
 - **Everyone's scorecards** in the Menu, or tap a player at the top.

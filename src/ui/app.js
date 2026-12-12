@@ -293,7 +293,7 @@ function tilesHTML() {
     : upperDone ? 'No bonus this time' : `${t.upperSum} / ${POINTS.upperBonusThreshold} for +${POINTS.upperBonus} bonus`;
   return `
     <div class="upper-grid">${upperTiles}</div>
-    <div class="bonus ${t.upperBonus ? 'got' : ''}"><div class="bar"><i style="width:${pct}%"></i></div><span>${bonusText}</span></div>
+    <div class="bonus ${t.upperBonus ? 'got' : ''} ${ui.bonusFlash ? 'just-got' : ''}"><div class="bar"><i style="width:${pct}%"></i></div><span>${bonusText}</span></div>
     <div class="lower-grid">${lowerTiles}</div>
     <div class="sheet-total">
       ${t.fiveKindBonus ? `<span>5-of-a-kind bonus <b>+${t.fiveKindBonus}</b></span>` : '<span></span>'}
@@ -736,7 +736,9 @@ const actions = {
     // Undo is for people's mis-taps, not the computer's moves.
     ui.undo = isBot(game.current) ? null : game; // states are never mutated, so the old one is a perfect snapshot
     const scorer = game.current;
+    const hadBonus = totals(game.players[scorer], game.mode).upperBonus > 0;
     setGame(scoreCategory(game, cat));
+    const gotBonus = !hadBonus && totals(game.players[scorer], game.mode).upperBonus > 0;
     ui.pending = null;
     playScore();
     buzz(20);
@@ -744,9 +746,19 @@ const actions = {
     const next = game.current;
     game = { ...game, current: scorer };
     ui.stamp = cat;
+    ui.bonusFlash = gotBonus;
     render();
     game = { ...game, current: next };
     ui.stamp = null;
+    ui.bonusFlash = false;
+    if (gotBonus) {
+      // Top section reached 63: a party, then a beat longer before handing over.
+      setTimeout(() => {
+        playFanfare();
+        buzz([30, 50, 30, 50, 90]);
+        celebrate([`Top Bonus! +${POINTS.upperBonus}`, game.players[scorer].name], 'bonus', 3000);
+      }, 150);
+    }
     ui.rolling = true; // lock the controls during the hand-off
     setTimeout(() => {
       ui.rolling = false;
@@ -765,7 +777,7 @@ const actions = {
       table.gather();
       beginTurn();
       render();
-    }, reducedMotion() ? 0 : 650);
+    }, reducedMotion() ? (gotBonus ? 1500 : 0) : gotBonus ? 2300 : 650);
     return 'skip-render';
   },
   undo: () => {
