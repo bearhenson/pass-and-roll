@@ -33,5 +33,5 @@ Pick something, put your name next to it in a GitHub Issue, and build it with Cl
 ## 💡 Ideas parking lot
 - ~~Colorblind-friendly option: symbols on colored dice~~ done: red ▲, green ◆, blue ■
 - Dark/light table themes
-- A computer opponent for solo play
+- ~~A computer opponent for solo play~~ done: Wise Owl, Daring Dino, Greedy Goat, Sleepy Sloth
 - ~~Coach hints~~ done (Menu → Coach hints)

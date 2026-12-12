@@ -16,20 +16,26 @@ const PAR = {
  * opts: { category: points } as options() returns. scores: the player's scorecard.
  * Returns the suggested category, or null if there's nothing to pick.
  */
-export function suggest(opts, scores = {}) {
+// How good it is to put `pts` in `cat` now, compared with what that box usually scores.
+export function optionValue(cat, pts) {
+  let value = pts - (PAR[cat] ?? 10);
+  const face = UPPER.indexOf(cat) + 1;
+  if (face) {
+    // Three of a number keeps you on track for the upper bonus: worth a little extra.
+    if (pts >= face * 3) value += 2;
+    // While the bonus is still possible, don't waste a high number on a low score.
+    if (pts < face * 2) value -= face;
+  }
+  if (cat === 'fiveKind' && pts === POINTS.fiveKind) value += 100;
+  if (cat === 'chance') value -= 4; // Chance is a safety net: save it if you can
+  return value;
+}
+
+export function suggest(opts, scores = {}, valueOf = optionValue) {
   let best = null;
   let bestValue = -Infinity;
   for (const [cat, pts] of Object.entries(opts)) {
-    let value = pts - (PAR[cat] ?? 10);
-    const face = UPPER.indexOf(cat) + 1;
-    if (face) {
-      // Three of a number keeps you on track for the upper bonus: worth a little extra.
-      if (pts >= face * 3) value += 2;
-      // While the bonus is still possible, don't waste a high number on a low score.
-      if (pts < face * 2) value -= face;
-    }
-    if (cat === 'fiveKind' && pts === POINTS.fiveKind) value += 100;
-    if (cat === 'chance') value -= 4; // Chance is a safety net: save it if you can
+    const value = valueOf(cat, pts, scores);
     if (value > bestValue) { bestValue = value; best = cat; }
   }
   return best;

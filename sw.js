@@ -1,5 +1,5 @@
 // Offline cache. Bump CACHE whenever you change any file, so devices pick up the new version.
-const CACHE = 'pass-and-roll-v6';
+const CACHE = 'pass-and-roll-v7';
 const FILES = [
   './',
   'index.html',
@@ -17,6 +17,7 @@ const FILES = [
   'src/engine/scoring.js',
   'src/engine/coach.js',
   'src/engine/records.js',
+  'src/engine/bot.js',
 ];
 
 self.addEventListener('install', (e) => {

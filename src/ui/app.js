@@ -9,6 +9,7 @@ import { categoriesFor, totals, LABELS, celebrations, POINTS } from '../engine/s
 import { playScore, playFanfare, playHit, playTap, setMuted, isMuted } from './sound.js';
 import { DiceTable } from './dice3d.js';
 import { suggest } from '../engine/coach.js';
+import { BOTS, chooseHolds, chooseBox } from '../engine/bot.js';
 import { recordGame, BADGES, modeKey, emptyRecords } from '../engine/records.js';
 
 const SAVE_KEY = 'passandroll.game.v2';
@@ -62,6 +63,9 @@ let offlineReady = false;
 let table = null; // the DiceTable while the game screen is showing
 let toy = null; // the home screen's toy dice
 
+const isBot = (i) => !!seats[i]?.bot;
+const humans = () => (game ? game.players.map((_, i) => i).filter((i) => !isBot(i)) : []);
+
 function setGame(next) {
   game = next;
   save(SAVE_KEY, game && !game.over ? { game, seats } : null);
@@ -98,12 +102,17 @@ function setupBody() {
       <span class="mode-text"><strong>${title}</strong><small>${sub}</small></span>
       <span class="check" aria-hidden="true">✓</span>
     </button>`;
-  const rows = setup.players.map((p, i) => `
+  const rows = setup.players.map((p, i) => (p.bot ? `
+    <div class="player-row bot" style="--seat:${seatColor(i)}">
+      <button class="avatar big-tap" data-action="botkind" data-i="${i}" aria-label="Change computer player">${p.emoji}</button>
+      <button class="bot-name" data-action="botkind" data-i="${i}"><b>${esc(p.name)} <span class="cpu">CPU</span></b><small>${BOTS[p.bot].style}</small></button>
+      <button class="icon-btn" data-action="remove" data-i="${i}" aria-label="Remove ${esc(p.name)}">✕</button>
+    </div>` : `
     <div class="player-row" style="--seat:${seatColor(i)}">
       <button class="avatar big-tap" data-action="emoji" data-i="${i}" aria-label="Change ${esc(p.name)}'s animal">${p.emoji}</button>
       <input data-i="${i}" value="${esc(p.name)}" maxlength="14" aria-label="Player ${i + 1} name" autocomplete="off" enterkeyhint="done">
       ${setup.players.length > 1 ? `<button class="icon-btn" data-action="remove" data-i="${i}" aria-label="Remove ${esc(p.name)}">✕</button>` : ''}
-    </div>`).join('');
+    </div>`)).join('');
   return `
       <section class="panel">
         <h2>Pick a game</h2>
@@ -121,7 +130,10 @@ function setupBody() {
       <section class="panel">
         <h2>Who's playing?</h2>
         ${rows}
-        ${setup.players.length < MAX_PLAYERS ? `<button class="add-player" data-action="add"><span>＋</span> Add a player</button>` : ''}
+        ${setup.players.length < MAX_PLAYERS ? `<div class="add-row">
+          <button class="add-player" data-action="add"><span>＋</span> Person</button>
+          <button class="add-player" data-action="addbot"><span>＋</span> Computer</button>
+        </div>` : ''}
       </section>
 
       <button class="cta" data-action="start">Let's roll! <span aria-hidden="true">🎲</span></button>
@@ -180,7 +192,7 @@ function turnLineHTML() {
 }
 
 function coachPick() {
-  if (!settings.coach || ui.rolling || !hasRolled(game)) return null;
+  if (!settings.coach || ui.rolling || ui.botTurn || !hasRolled(game)) return null;
   const opts = options(game);
   const pick = suggest(opts, game.players[game.current].scores);
   // Before the last roll, only speak up for a great roll worth keeping.
@@ -189,6 +201,7 @@ function coachPick() {
 }
 
 function hintText() {
+  if (ui.botTurn) return BOTS[seats[game.current].bot]?.style ?? '';
   if (ui.rolling) return '';
   const pick = coachPick();
   if (pick && !ui.pending) {
@@ -204,6 +217,12 @@ function hintText() {
 
 function controlsHTML() {
   const rolled = hasRolled(game);
+  if (ui.botTurn) {
+    const i = game.current;
+    const what = ui.pending ? `scores ${options(game)[ui.pending]} in ${LABELS[ui.pending]}` : ui.rolling ? 'is rolling…' : 'is thinking…';
+    return `<div class="bot-banner" style="--seat:${seatColor(i)}">${avatar(i)}<span><b>${esc(game.players[i].name)}</b> ${what}</span>
+      ${ui.undo ? `<button class="round-btn dark" data-action="undo" aria-label="Undo the last score">↶</button>` : ''}</div>`;
+  }
   const dots = Array.from({ length: ROLLS_PER_TURN }, (_, i) =>
     `<i class="${i < game.rollsLeft ? 'on' : ''}"></i>`).join('');
   if (ui.pending) {
@@ -522,10 +541,66 @@ function celebrate(lines, color, ms = 2600) {
 
 // ================================================================== actions
 function startGame(mode, players, duplicate = false) {
-  seats = players.map((p) => ({ emoji: p.emoji }));
+  seats = players.map((p) => ({ emoji: p.emoji, bot: p.bot || null }));
   setGame(createGame({ mode, duplicate, playerNames: players.map((p) => p.name) }));
   ui = freshUi('game');
   shownScreen = null;
+}
+
+// ---------- whose turn: pass screen or computer player ----------
+let lastRoll = Promise.resolve();
+let botToken = 0;
+let botActing = false;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Called when a turn starts. A person gets the "pass to" screen, unless they're the one
+// already holding the device (or the only person playing). A computer player just plays.
+function beginTurn(fresh = false) {
+  const i = game.current;
+  if (isBot(i)) {
+    ui.overlay = null;
+    botTurn();
+    return;
+  }
+  ui.botTurn = false;
+  const people = humans().length;
+  ui.overlay = people > 1 && (fresh || ui.lastHuman !== i) ? 'pass' : null;
+}
+
+function botDo(name, arg) { botActing = true; try { act(name, arg); } finally { botActing = false; } }
+
+async function botTurn() {
+  const token = ++botToken;
+  const i = game.current;
+  const kind = seats[i].bot;
+  ui.botTurn = true;
+  const alive = () => token === botToken && ui.screen === 'game' && game && !game.over && game.current === i;
+  const pause = async (ms) => {
+    await sleep(reducedMotion() ? ms / 3 : ms);
+    while (alive() && ui.overlay) await sleep(200); // paused while the menu is open
+    return alive();
+  };
+  // A longer first pause leaves time to undo a person's mis-tapped score.
+  if (!await pause(ui.undo ? 1600 : 800)) return;
+  botDo('roll', 0.8 + Math.random() * 0.5);
+  await lastRoll;
+  while (game.rollsLeft > 0) {
+    if (!await pause(700)) return;
+    const p = game.players[i];
+    const holds = chooseHolds(p.scores, game.dice, game.mode, kind);
+    if (!holds) break;
+    for (let k = 0; k < 5; k++) {
+      if (holds[k] !== game.dice[k].held) { botDo('hold', k); await sleep(reducedMotion() ? 0 : 220); }
+    }
+    if (!await pause(450)) return;
+    botDo('roll', 0.8 + Math.random() * 0.5);
+    await lastRoll;
+  }
+  if (!await pause(600)) return;
+  ui.pending = chooseBox(game.players[i].scores, game.dice, game.mode, kind);
+  render();
+  if (!await pause(1100)) return;
+  botDo('confirm');
 }
 
 const actions = {
@@ -551,31 +626,31 @@ const actions = {
     setup.players = setup.players.map((p, i) => ({ ...p, name: p.name.trim() || `Player ${i + 1}` }));
     save(SETUP_KEY, setup);
     startGame(setup.mode, setup.players, !!setup.duplicate);
-    ui.overlay = setup.players.length > 1 ? 'pass' : null;
+    beginTurn(true);
   },
-  resume: () => { ui.screen = 'game'; ui.overlay = game.players.length > 1 && !hasRolled(game) ? 'pass' : null; },
-  newsetup: () => { setGame(null); ui = freshUi('setup'); },
+  resume: () => { ui.screen = 'game'; beginTurn(true); },
+  newsetup: () => { botToken++; setGame(null); ui = freshUi('setup'); },
   rematch: () => {
-    startGame(game.mode, game.players.map((p, i) => ({ name: p.name, emoji: seats[i]?.emoji ?? EMOJIS[i] })), game.duplicate);
-    ui.overlay = game.players.length > 1 ? 'pass' : null;
+    startGame(game.mode, game.players.map((p, i) => ({ name: p.name, emoji: seats[i]?.emoji ?? EMOJIS[i], bot: seats[i]?.bot })), game.duplicate);
+    beginTurn(true);
   },
 
   roll: (arg) => {
-    if (ui.rolling || game.rollsLeft === 0 || game.over || ui.overlay) return;
+    if (ui.rolling || game.rollsLeft === 0 || game.over || ui.overlay || (ui.botTurn && !botActing)) return;
     const power = typeof arg === 'number' ? arg : 1;
     setGame(rollDice(game));
     ui.pending = null;
     ui.undo = null; // once the next roll is seen, the last score is locked in
     ui.rolling = true;
     buzz(15);
-    table.roll(game.dice, power).then(() => {
+    lastRoll = table.roll(game.dice, power).then(() => {
       ui.rolling = false;
       render();
       afterRoll();
     });
   },
   hold: (i) => {
-    if (ui.rolling || !hasRolled(game) || game.rollsLeft === 0) return;
+    if (ui.rolling || !hasRolled(game) || game.rollsLeft === 0 || (ui.botTurn && !botActing)) return;
     setGame(toggleHold(game, i));
     ui.pending = null;
     playTap();
@@ -584,7 +659,7 @@ const actions = {
   },
   tile: (el) => {
     const cat = el.dataset.cat;
-    if (ui.rolling || !(cat in options(game))) return;
+    if (ui.rolling || ui.botTurn || !(cat in options(game))) return;
     if (ui.pending === cat) { actions.confirm(); return; }
     ui.pending = cat;
     playTap();
@@ -592,8 +667,10 @@ const actions = {
   cancel: () => { ui.pending = null; },
   confirm: () => {
     const cat = ui.pending;
-    if (!cat) return;
-    ui.undo = game; // states are never mutated, so the old one is a perfect snapshot
+    if (!cat || (ui.botTurn && !botActing)) return;
+    if (!isBot(game.current)) ui.lastHuman = game.current;
+    // Undo is for people's mis-taps, not the computer's moves.
+    ui.undo = isBot(game.current) ? null : game; // states are never mutated, so the old one is a perfect snapshot
     const scorer = game.current;
     setGame(scoreCategory(game, cat));
     ui.pending = null;
@@ -607,7 +684,6 @@ const actions = {
     game = { ...game, current: next };
     ui.stamp = null;
     ui.rolling = true; // lock the controls during the hand-off
-    const multi = game.players.length > 1;
     setTimeout(() => {
       ui.rolling = false;
       if (ui.screen !== 'game') return;
@@ -623,7 +699,7 @@ const actions = {
         return;
       }
       table.gather();
-      ui.overlay = multi ? 'pass' : null;
+      beginTurn();
       render();
     }, reducedMotion() ? 0 : 650);
     return 'skip-render';
@@ -631,8 +707,9 @@ const actions = {
   undo: () => {
     if (!ui.undo) return;
     if (game.over && ui.recordsBefore) { records = ui.recordsBefore; save(RECORDS_KEY, records); }
+    botToken++; // stop any computer turn that had started
     setGame(ui.undo);
-    ui = { ...ui, undo: null, pending: null, overlay: null, news: null, recordsBefore: null };
+    ui = { ...ui, undo: null, pending: null, overlay: null, news: null, recordsBefore: null, botTurn: false };
     table.sync(game.dice);
   },
   unpass: () => { ui.overlay = null; },
@@ -657,7 +734,25 @@ const actions = {
     return 'skip-render';
   },
   mute: () => { settings.muted = !settings.muted; setMuted(settings.muted); save(SETTINGS_KEY, settings); playTap(); },
-  quit: () => { setGame(null); ui = freshUi('setup'); },
+  quit: () => { botToken++; setGame(null); ui = freshUi('setup'); },
+  addbot: () => {
+    if (setup.players.length >= MAX_PLAYERS) return;
+    const used = new Set(setup.players.map((o) => o.bot));
+    const kind = Object.keys(BOTS).find((k) => !used.has(k));
+    setup.players.push({ name: BOTS[kind].name, emoji: BOTS[kind].emoji, bot: kind });
+    save(SETUP_KEY, setup);
+    playTap();
+  },
+  botkind: (el) => {
+    const p = setup.players[Number(el.dataset.i)];
+    const kinds = Object.keys(BOTS);
+    const used = new Set(setup.players.map((o) => o.bot));
+    let k = kinds.indexOf(p.bot);
+    do { k = (k + 1) % kinds.length; } while (used.has(kinds[k]) && kinds[k] !== p.bot);
+    Object.assign(p, { bot: kinds[k], name: BOTS[kinds[k]].name, emoji: BOTS[kinds[k]].emoji });
+    save(SETUP_KEY, setup);
+    playTap();
+  },
 };
 
 function act(name, arg) {

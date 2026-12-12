@@ -28,6 +28,7 @@ Several family members of different skill levels build this together with Claude
 - `src/engine/game.js`: game state: create, roll, hold, score, turn order, standings, Duplicate mode's seeded dice
 - `src/engine/coach.js`: Coach hints (suggests a box)
 - `src/engine/records.js`: family records and badges
+- `src/engine/bot.js`: computer players (4 personalities): which dice to hold, which box to score
 - `tests/`: engine tests
 - `sw.js`, `manifest.webmanifest`: offline support and the home screen app
 - `docs/`: rules, roadmap, family guide, and reference photos of the original iPad game
