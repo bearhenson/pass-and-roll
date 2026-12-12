@@ -536,3 +536,14 @@ details[open] .chev { transform: rotate(90deg); }
 .bot-banner b { color: #fff; }
 .bot-banner .avatar { animation: bob 1.6s ease-in-out infinite; }
 .round-btn.dark { width: 44px; height: 44px; }
+
+/* ------------------------------------------------------------ dramatic reveal */
+.die3d.spotlight .face { box-shadow: inset 0 0 0 3px rgba(255, 214, 90, .95), inset 0 0 14px rgba(255, 214, 90, .45); }
+.shadow.glow { background: radial-gradient(closest-side, rgba(255, 214, 90, .75), rgba(255, 214, 90, 0)) !important; filter: blur(4px); }
+.dice-table.thud .floor { animation: thud .28s ease-out; }
+@keyframes thud { 30% { transform: rotateX(24deg) translateY(3px); } }
+
+/* Music picker: four choices, so the choices sit on their own full-width line. */
+.seg-row.stack { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 14px; }
+.seg-row.stack .seg { display: flex; }
+.seg-row.stack .seg button { flex: 1; min-width: 0; padding: 0 4px; }

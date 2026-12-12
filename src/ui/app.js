@@ -6,7 +6,8 @@
 
 import { createGame, rollDice, toggleHold, options, scoreCategory, standings, hasRolled, MAX_PLAYERS, ROLLS_PER_TURN } from '../engine/game.js';
 import { categoriesFor, totals, LABELS, celebrations, POINTS } from '../engine/scoring.js';
-import { playScore, playFanfare, playHit, playTap, setMuted, isMuted } from './sound.js';
+import { playScore, playFanfare, playHit, playTap, playReveal, setMuted, isMuted } from './sound.js';
+import { playMusic, stopMusic, musicPlaying } from './music.js';
 import { DiceTable } from './dice3d.js';
 import { suggest } from '../engine/coach.js';
 import { BOTS, chooseHolds, chooseBox } from '../engine/bot.js';
@@ -29,11 +30,30 @@ const save = (k, v) => { try { v == null ? localStorage.removeItem(k) : localSto
 const EMOJIS = ['🦊', '🐻', '🐼', '🐸', '🦁', '🐯', '🐨', '🐵', '🦄', '🐙', '🐧', '🐢', '🐝', '🦖'];
 const SEAT_COLORS = ['var(--seat-0)', 'var(--seat-1)', 'var(--seat-2)', 'var(--seat-3)'];
 
-const settings = { muted: false, coach: false, shake: 'off', ...load(SETTINGS_KEY) };
+const settings = { muted: false, coach: false, shake: 'off', music: 'off', ...load(SETTINGS_KEY) };
 let records = load(RECORDS_KEY) || emptyRecords();
 setMuted(settings.muted);
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const buzz = (pattern) => { try { navigator.vibrate?.(pattern); } catch { /* ignore */ } };
+
+// Background music: Off by default. Browsers only allow sound after a tap, so music
+// starts from a tap and from the first tap of each visit when a track is chosen.
+const MUSIC = [['off', 'Off'], ['lounge', 'Lounge'], ['bebop', 'Bebop'], ['bossa', 'Bossa']];
+function syncMusic() {
+  const want = settings.muted || document.hidden || settings.music === 'off' ? null : settings.music;
+  if (want === musicPlaying()) return;
+  if (want) playMusic(want); else stopMusic();
+}
+window.addEventListener('pointerdown', syncMusic, { capture: true });
+document.addEventListener('visibilitychange', syncMusic);
+function musicRow() {
+  return `<div class="row-btn seg-row stack"><span>🎷 Music</span>
+        <span class="seg" role="radiogroup" aria-label="Background music">
+          ${MUSIC.map(([v, l]) =>
+            `<button role="radio" aria-checked="${settings.music === v}" data-action="music" data-v="${v}">${l}</button>`).join('')}
+        </span>
+      </div>`;
+}
 
 function loadSetup() {
   const s = load(SETUP_KEY);
@@ -125,6 +145,7 @@ function setupBody() {
           <span><b>Duplicate</b><small>Everyone gets the same dice. Best decisions win!</small></span>
           <span class="switch ${setup.duplicate ? 'on' : ''}"><i></i></span>
         </button>
+        ${musicRow()}
       </section>
 
       <section class="panel">
@@ -330,6 +351,7 @@ function menuOverlay() {
       <button class="row-btn" data-action="coach" role="switch" aria-checked="${!!settings.coach}">
         <span>💡 Coach hints</span><span class="switch ${settings.coach ? 'on' : ''}"><i></i></span>
       </button>
+      ${musicRow()}
       <div class="row-btn seg-row"><span>📳 Shake to roll</span>
         <span class="seg" role="radiogroup" aria-label="Shake to roll">
           ${[['off', 'Off'], ['hard', 'Hard'], ['light', 'Light']].map(([v, l]) =>
@@ -488,6 +510,7 @@ function render() {
         onTap: (i) => act('hold', i),
         onFlick: (power) => { if (!settings.flickTried) { settings.flickTried = true; save(SETTINGS_KEY, settings); } act('roll', power); },
         onHit: (s) => { playHit(s); if (s > 0.5) buzz(8); },
+        onReveal: (i, final) => { playReveal(final); buzz(final ? [12, 40, 18] : 12); },
       });
       table.sync(game.dice.map((d, i) => ({ ...d, value: d.value ?? (i % 6) + 1 })), { waiting: !hasRolled(game) });
     }
@@ -733,7 +756,8 @@ const actions = {
     apply();
     return 'skip-render';
   },
-  mute: () => { settings.muted = !settings.muted; setMuted(settings.muted); save(SETTINGS_KEY, settings); playTap(); },
+  mute: () => { settings.muted = !settings.muted; setMuted(settings.muted); save(SETTINGS_KEY, settings); syncMusic(); playTap(); },
+  music: (el) => { settings.music = el.dataset.v; save(SETTINGS_KEY, settings); syncMusic(); playTap(); },
   quit: () => { botToken++; setGame(null); ui = freshUi('setup'); },
   addbot: () => {
     if (setup.players.length >= MAX_PLAYERS) return;

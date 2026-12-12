@@ -7,6 +7,15 @@ let muted = false;
 export const setMuted = (m) => { muted = !!m; };
 export const isMuted = () => muted;
 
+// The shared audio context (also used by the music player), or null if audio isn't available.
+export function audioContext() {
+  try {
+    ctx ??= new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  } catch { return null; }
+}
+
 function audio() {
   if (muted) return null;
   try {
@@ -82,4 +91,13 @@ export function playHit(strength = 0.5) {
 export function playTap() {
   const a = audio(); if (!a) return;
   tone(a, 880, a.currentTime, 0.07, 0.06, 'sine');
+}
+
+// The big reveal: a bright "ding" that rises when a spinning die lands. Final one is bigger.
+export function playReveal(final = false) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime;
+  tone(a, final ? 784 : 659, t, 0.3, 0.12, 'sine');
+  tone(a, final ? 1175 : 988, t + 0.05, 0.4, 0.09, 'sine');
+  if (final) tone(a, 1568, t + 0.1, 0.5, 0.06, 'sine');
 }

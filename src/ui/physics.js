@@ -108,13 +108,20 @@ export function simulateThrow({ dice, tray, size, power = 1, rng = Math.random }
     const lane = (i + 0.5) / n;
     const x = tray.width * (0.2 + 0.6 * lane) + (rng() - 0.5) * size * 0.6;
     const y = maxY - rng() * size * 0.4;
-    const speed = (650 + rng() * 450) * scale * power;
+    // Every die gets its own throw: speed, height, spin axis and spin rate all differ,
+    // so they tumble at independent rates and show their sides on the way.
+    const speed = (600 + rng() * 550) * scale * power;
     const angle = -Math.PI / 2 + (rng() - 0.5) * 0.9 + (lane - 0.5) * 0.5;
+    const spinRate = 14 + rng() * 22; // radians a second
+    const axis = qRotate(qAxis(rng() - 0.5, rng() - 0.5, rng() - 0.5, rng() * 6.28), [1, 0.4, 0.2]);
+    const n0 = Math.hypot(...axis);
     return {
-      x, y, z: size * (0.6 + rng() * 0.8),
-      vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, vz: 500 + rng() * 500,
+      x, y, z: size * (0.8 + rng() * 1.0),
+      vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, vz: 650 + rng() * 650,
       q: d.from?.q ?? Q_IDENTITY,
-      spin: [(rng() - 0.5) * 30, (rng() - 0.5) * 30, (rng() - 0.5) * 16],
+      spin: axis.map((a) => (a / n0) * spinRate),
+      grip: 0.75 + rng() * 0.5, // how quickly the table slows this die
+      settled: -1,
     };
   });
 
@@ -137,10 +144,10 @@ export function simulateThrow({ dice, tray, size, power = 1, rng = Math.random }
         if (b.vz < -90) { hit(t, -b.vz * 0.7); b.vz = -b.vz * 0.38; } else b.vz = 0;
         // The table grabs the die: it slows and swaps spin for rolling.
         b.vx *= 0.9; b.vy *= 0.9;
-        b.spin = b.spin.map((w) => w * 0.55);
+        b.spin = b.spin.map((w) => w * 0.62);
       }
       const onTable = b.z === 0 && b.vz === 0;
-      const friction = onTable ? 4.2 : 0.15;
+      const friction = onTable ? 4.2 * b.grip : 0.15;
       const k = Math.max(0, 1 - friction * dt);
       b.vx *= k; b.vy *= k;
       const sp = Math.hypot(b.vx, b.vy);
@@ -161,7 +168,7 @@ export function simulateThrow({ dice, tray, size, power = 1, rng = Math.random }
         b.spin = b.spin.map((v) => v * (1 - 0.4 * dt));
       }
       if (sp > 1) {
-        const roll = (sp * dt) / (size * 0.5) * 0.55;
+        const roll = (sp * dt) / (size * 0.5) * 0.85;
         b.q = qNorm(qMul(qAxis(-b.vy, b.vx, 0, roll), b.q));
       }
     }
@@ -188,27 +195,58 @@ export function simulateThrow({ dice, tray, size, power = 1, rng = Math.random }
       }
     }
 
-    if (step % stepsPerFrame === 0) record();
+    if (step % stepsPerFrame === 0) {
+      record();
+      // Note when each die comes to rest: each one finishes in its own time.
+      bodies.forEach((b) => {
+        const moving = b.z > 0 || b.vz !== 0 || Math.hypot(b.vx, b.vy) > 12;
+        if (moving) b.settled = -1; else if (b.settled < 0) b.settled = frames.length - 1;
+      });
+    }
     const still = bodies.every((b) => b.z === 0 && b.vz === 0 && Math.hypot(b.vx, b.vy) < 6);
     restFor = still ? restFor + dt : 0;
     if (t > 0.6 && restFor > 0.05) break;
   }
   if (frames.length * stepsPerFrame * dt < 0.3) record();
 
-  // Steer each die so it lands on its rolled value, blending the correction in over the
-  // whole throw so it hides inside the tumbling.
+  // The dice that came to rest last get the dramatic reveal (see revealSpin): the last
+  // two when three or more were thrown, otherwise the last one.
   const last = frames.length - 1;
+  const settle = bodies.map((b) => (b.settled < 0 ? last : Math.max(4, b.settled)));
+  const order = dice.map((_, i) => i).sort((a, b) => settle[b] - settle[a]);
+  const late = order.slice(0, n >= 3 ? 2 : 1);
+
+  // Steer each of the other dice so it lands on its rolled value by the time it stops,
+  // blending the correction in over its own flight so it hides inside the tumbling.
   dice.forEach((d, i) => {
-    const free = frames[last][i].q;
+    if (late.includes(i)) return;
+    const end = settle[i];
+    const free = frames[end][i].q;
     const yaw = (rng() - 0.5) * 0.7;
     const target = restingOrientation(d.value, yaw);
     const corr = qMul(target, qConj(free));
     for (let f = 0; f <= last; f++) {
-      const s = smooth(f / last);
-      frames[f][i] = { ...frames[f][i], q: qNorm(qMul(qSlerp(Q_IDENTITY, corr, s), frames[f][i].q)) };
+      const s = smooth(Math.min(1, f / end));
+      frames[f][i] = { ...frames[f][i], q: f >= end ? target : qNorm(qMul(qSlerp(Q_IDENTITY, corr, s), frames[f][i].q)) };
     }
-    frames[last][i].q = target;
   });
 
-  return { frames, hits, duration: last / fps };
+  return { frames, hits, duration: last / fps, late };
+}
+
+/**
+ * The reveal for a late die: it hops up spinning like a top, tilted so its sides flash
+ * past, slows down, wobbles, and drops onto its number. Returns { q, z } for t from 0 to 1;
+ * at t = 1 it shows `value` exactly.
+ */
+export function revealSpin(from, value, t, { yaw = 0, turns = 3, size = 50 } = {}) {
+  const target = restingOrientation(value, yaw);
+  const e = 1 - (1 - t) ** 3; // fast start, slow finish
+  const spin = qAxis(0, 0, 1, turns * Math.PI * 2 * (1 - e)); // unwinds to 0 at the end
+  // Tilt onto an edge while spinning, easing flat at the end with a last little wobble.
+  const tilt = 0.6 * Math.sin(Math.PI * Math.min(1, t * 1.15)) + (t > 0.85 ? Math.sin((t - 0.85) * 40) * 0.08 * (1 - t) * 6 : 0);
+  const lean = qAxis(1, 0.3, 0, tilt);
+  const q = t >= 1 ? target : qNorm(qMul(spin, qMul(lean, qSlerp(from, target, smooth(Math.min(1, t * 1.25))))));
+  const z = t >= 1 ? 0 : size * 0.9 * Math.sin(Math.PI * Math.min(1, t / 0.9)) ** 0.7;
+  return { q, z };
 }
