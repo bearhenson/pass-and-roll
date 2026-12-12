@@ -22,6 +22,7 @@ On iPhone or iPad, open the link in Safari, tap **Share**, then **Add to Home Sc
   - 🦥 Sleepy Sloth is easy and good for younger kids.
 
 ### Rolling
+- **A dice cup.** Each roll starts with a cup rising at the front of the table. The loose dice hop in, it rattles, then it tips and pours them out, so everyone can see a roll is happening.
 - **Real 3D dice with physics.** They're thrown across a felt table, then tumble, bounce off the walls and knock into each other before settling.
 - **Every die rolls its own way.** Each one is thrown at its own speed, height and spin, so you see its sides tumble past and they settle one at a time.
 - **Three ways to roll**: tap **Roll**, **flick the table upward** (a faster flick throws harder), or turn on **Shake to roll** in the Menu. Shake to roll has Hard and Light settings and starts off, so nobody rolls by accident. Shaking never brings up the iPhone's "Undo Typing" box.
@@ -30,8 +31,9 @@ On iPhone or iPad, open the link in Safari, tap **Share**, then **Add to Home Sc
 - **Background jazz** with three tracks to pick from: **Lounge** (slow and smoky), **Bebop** (quick and bouncy) and **Bossa** (breezy). Choose it on the home screen or in the Menu. It starts Off, is made in code so it works offline, pauses when the app is in the background, and goes quiet with the Sound switch.
 
 ### Scoring
-- A big-tile scorecard that shows what each box would score as soon as the dice settle.
-- Tap a box, then confirm with the **Score** button (or tap the box again), so mis-taps don't count.
+- A big-tile scorecard with large, easy-to-read labels and numbers. It shows what each box would score as soon as the dice settle.
+- **Rolls left in words** on the Roll button ("3 rolls left", "Last roll" in red, then "No rolls left").
+- Tap a box, then confirm with the button, which names your choice and its points (for example **Confirm Full House 25**). Tapping the box again also confirms, so mis-taps don't count.
 - An **upper bonus progress bar** (63 points for +35).
 - **Undo** the last score. It stays available until the next player rolls.
 - **Coach hints** (Menu): a 💡 highlights a good box after your last roll, or right away for a great roll.

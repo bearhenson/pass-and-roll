@@ -235,6 +235,9 @@ function hintText() {
   return 'Pick a box to score';
 }
 
+// Full names for the Confirm button, where the scorecard tiles use short ones.
+const FULL_NAMES = { smallStraight: 'Small Straight', largeStraight: 'Large Straight' };
+
 function controlsHTML() {
   const rolled = hasRolled(game);
   if (ui.botTurn) {
@@ -248,13 +251,14 @@ function controlsHTML() {
   if (ui.pending) {
     const pts = options(game)[ui.pending];
     return `
-      <button class="cta score-cta" data-action="confirm">Score ${pts} in ${LABELS[ui.pending]}</button>
+      <button class="cta score-cta" data-action="confirm"><span>Confirm ${FULL_NAMES[ui.pending] ?? LABELS[ui.pending]}</span><b class="pts">${pts}</b></button>
       <button class="round-btn cancel" data-action="cancel" aria-label="Cancel">✕</button>`;
   }
-  const label = !rolled ? 'Roll' : game.rollsLeft > 0 ? 'Roll again' : 'No rolls left';
+  const label = ui.rolling ? 'Rolling…' : !rolled ? 'Roll' : game.rollsLeft > 0 ? 'Roll again' : 'Pick a box';
+  const left = game.rollsLeft === 0 ? 'No rolls left' : game.rollsLeft === 1 ? 'Last roll' : `${game.rollsLeft} rolls left`;
   return `
-    <button class="cta roll-cta" data-action="roll" ${game.rollsLeft === 0 || ui.rolling ? 'disabled' : ''}>
-      <span>${label}</span><span class="rolls" aria-label="${game.rollsLeft} rolls left">${dots}</span>
+    <button class="cta roll-cta ${game.rollsLeft === 1 ? 'last' : ''}" data-action="roll" ${game.rollsLeft === 0 || ui.rolling ? 'disabled' : ''}>
+      <span>${label}</span><span class="left"><span class="rolls" aria-hidden="true">${dots}</span>${left}</span>
     </button>
     ${ui.undo ? `<button class="round-btn" data-action="undo" aria-label="Undo the last score">↶</button>` : ''}`;
 }

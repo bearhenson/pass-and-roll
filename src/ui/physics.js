@@ -90,7 +90,7 @@ const smooth = (t) => t * t * (3 - 2 * t);
  * Returns { frames, hits, duration }: frames[f][i] = { x, y, z, q } at 60 frames a second,
  * and hits = [{ t, strength }] for clack sounds.
  */
-export function simulateThrow({ dice, tray, size, power = 1, rng = Math.random }) {
+export function simulateThrow({ dice, tray, size, power = 1, rng = Math.random, originX = null }) {
   const dt = 1 / 240;
   const fps = 60;
   const stepsPerFrame = 4;
@@ -106,7 +106,10 @@ export function simulateThrow({ dice, tray, size, power = 1, rng = Math.random }
   // Launch from the player's side of the tray, fanned out.
   const bodies = dice.map((d, i) => {
     const lane = (i + 0.5) / n;
-    const x = tray.width * (0.2 + 0.6 * lane) + (rng() - 0.5) * size * 0.6;
+    // From a cup the dice pour out of one spot, so they start bunched together.
+    const x = originX != null
+      ? Math.min(maxX, Math.max(minX, originX + (lane - 0.5) * size * 1.6 + (rng() - 0.5) * size * 0.3))
+      : tray.width * (0.2 + 0.6 * lane) + (rng() - 0.5) * size * 0.6;
     const y = maxY - rng() * size * 0.4;
     // Every die gets its own throw: speed, height, spin axis and spin rate all differ,
     // so they tumble at independent rates and show their sides on the way.

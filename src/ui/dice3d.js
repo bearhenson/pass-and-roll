@@ -57,7 +57,8 @@ export class DiceTable {
             ${[1, 2, 3, 4, 5, 6].map((v) => faceHTML(v, null)).join('')}
           </div>`).join('')}
         ${this.dice.map((_, i) => `<div class="hit" data-i="${i}" role="button" tabindex="0"></div>`).join('')}
-      </div></div>`;
+      </div></div>
+      ${rail ? '<div class="cup" aria-hidden="true"><div class="cup-body"></div><div class="cup-rim"></div></div>' : ''}`;
     this.floor = el.querySelector('.floor');
     this.dieEls = [...el.querySelectorAll('.die3d')];
     this.shadowEls = [...el.querySelectorAll('.shadow')];
@@ -238,6 +239,8 @@ export class DiceTable {
   sync(dice, { waiting = false } = {}) {
     cancelAnimationFrame(this.anim);
     this.busy = false;
+    this.el.classList.remove('cup-on', 'cup-shake', 'cup-toss');
+    this.el.querySelectorAll('.in-cup').forEach((e) => e.classList.remove('in-cup'));
     const rolling = dice.filter((d) => !d.held).length;
     let k = 0;
     const placed = [];
@@ -322,15 +325,44 @@ export class DiceTable {
     cancelAnimationFrame(this.anim);
     this.el.classList.remove('waiting');
     const idx = dice.map((d, i) => (d.held ? -1 : i)).filter((i) => i >= 0);
-    idx.forEach((i) => this.setFaces(i, dice[i].value, dice[i].color));
     if (!idx.length) return Promise.resolve();
+    if (!this.hasRail || reducedMotion()) return this.throwDice(dice, idx, power, null);
+    this.busy = true;
+    return this.shakeCup(idx).then((cup) => this.throwDice(dice, idx, power, cup));
+  }
 
+  // The dice cup: it rises at the front of the table, the loose dice hop in, it rattles,
+  // then tips forward and the dice pour out across the felt.
+  shakeCup(idx) {
+    const cup = { x: this.w / 2, y: this.trayH - this.size * 0.3 };
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    this.el.classList.remove('cup-toss');
+    this.el.classList.add('cup-on');
+    const targets = this.dice.map((d, i) => (idx.includes(i) ? { x: cup.x, y: cup.y, z: this.size * 1.2, q: d.q } : null));
+    return this.tween(targets, 230, true).then(() => {
+      idx.forEach((i) => { this.dieEls[i].classList.add('in-cup'); this.shadowEls[i].classList.add('in-cup'); });
+      this.el.classList.add('cup-shake');
+      let n = 0;
+      const rattle = setInterval(() => { this.onHit(0.12 + Math.random() * 0.25); if (++n >= 7) clearInterval(rattle); }, 85);
+      return wait(640);
+    }).then(() => {
+      this.el.classList.remove('cup-shake');
+      this.el.classList.add('cup-toss');
+      setTimeout(() => this.el.classList.remove('cup-on', 'cup-toss'), 520);
+      return cup;
+    });
+  }
+
+  throwDice(dice, idx, power, cup) {
+    idx.forEach((i) => this.setFaces(i, dice[i].value, dice[i].color));
     const { frames, hits } = simulateThrow({
       dice: idx.map((i) => ({ value: dice[i].value, from: { q: this.dice[i].q } })),
       tray: { width: this.w, height: this.trayH, inset: 10 },
       size: this.size,
       power,
+      originX: cup?.x,
     });
+    const reveal = () => idx.forEach((i) => { this.dieEls[i].classList.remove('in-cup'); this.shadowEls[i].classList.remove('in-cup'); });
     const finish = () => {
       idx.forEach((i) => {
         const d = this.dice[i];
@@ -344,13 +376,14 @@ export class DiceTable {
       idx.forEach((i, k) => {
         Object.assign(this.dice[i], { x: end[k].x, y: end[k].y, z: 0, q: end[k].q });
       });
-      finish(); this.onHit(0.5);
+      reveal(); finish(); this.onHit(0.5); this.busy = false;
       return Promise.resolve();
     }
 
     this.busy = true;
     // The dice start from wherever they are: swing them into the throw over the first frames.
-    const start = idx.map((i) => ({ x: this.dice[i].x, y: this.dice[i].y }));
+    const start = idx.map((i) => (cup ? { x: cup.x, y: cup.y } : { x: this.dice[i].x, y: this.dice[i].y }));
+    const blendFrames = cup ? 12 : 8;
     return new Promise((resolve) => {
       const t0 = performance.now();
       let nextHit = 0;
@@ -359,12 +392,13 @@ export class DiceTable {
         const f = Math.min(frames.length - 1, Math.floor(t * 60));
         idx.forEach((i, k) => {
           const p = frames[f][k]; const d = this.dice[i];
-          const blend = Math.min(1, f / 8);
+          const blend = Math.min(1, f / blendFrames);
           d.x = start[k].x + (p.x - start[k].x) * blend;
           d.y = start[k].y + (p.y - start[k].y) * blend;
           d.z = p.z; d.q = p.q;
         });
         while (nextHit < hits.length && hits[nextHit].t <= t) this.onHit(hits[nextHit++].strength);
+        if (f === 0 || cup) reveal();
 
         if (f === frames.length - 1) { this.draw(); finish(); this.busy = false; resolve(); return; }
         this.draw();
