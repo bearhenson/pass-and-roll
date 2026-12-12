@@ -1,5 +1,5 @@
 // Offline cache. Bump CACHE whenever you change any file, so devices pick up the new version.
-const CACHE = 'pass-and-roll-v4';
+const CACHE = 'pass-and-roll-v5';
 const FILES = [
   './',
   'index.html',
@@ -36,7 +36,8 @@ const NETWORK_TIMEOUT_MS = 3000;
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
   const fromCache = () => caches.match(e.request, { ignoreSearch: true });
-  const fromNetwork = fetch(e.request).then((res) => {
+  // no-cache: always check with the server for a newer copy, so updates arrive straight away.
+  const fromNetwork = fetch(e.request, { cache: 'no-cache' }).then((res) => {
     if (res.ok) {
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(e.request, copy));
