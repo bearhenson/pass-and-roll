@@ -50,13 +50,19 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
-body {
-  min-height: 100dvh;
+/* The night-sky background is painted once on a fixed layer behind everything, with a solid
+   dark color underneath. (A fixed-attachment gradient on the page itself repeats where the
+   page is taller than the screen, which iPads can show as a pale line or seam.) */
+html { background: #17142e; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
     radial-gradient(120% 60% at 50% -10%, #463b8a 0%, transparent 60%),
     radial-gradient(80% 50% at 100% 100%, #3a1f4f 0%, transparent 60%),
     linear-gradient(var(--night-1), var(--night-2) 55%, var(--night-3));
-  background-attachment: fixed;
+}
+body {
+  min-height: 100dvh;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
@@ -592,15 +598,15 @@ details[open] .chev { transform: rotate(90deg); }
 }
 
 /* ------------------------------------------------------------ dice cup */
-/* A plum leather cup with a gold stitched band. It rises at the front of the table,
-   rattles, and tips forward to pour the dice out. */
+/* A plum leather cup with a gold stitched band. While a roll is available it rests at the
+   end of the hold rail (tap it to roll). Rolling, it moves to the front of the table,
+   rattles, and tips forward to pour the dice out. No rolls left: it's put away. */
 .dice-table .cup {
-  position: absolute; z-index: 3; pointer-events: none;
-  left: 50%; top: calc(var(--tray-h) * .93 - var(--die) * 1.75);
-  width: calc(var(--die) * 1.7); height: calc(var(--die) * 1.9); margin-left: calc(var(--die) * -.85);
-  transform-origin: 50% 85%; opacity: 0; transform: translateY(60%) scale(.8);
-  transition: opacity .2s, transform .25s var(--spring);
+  position: absolute; z-index: 3; padding: 0; border: 0; background: none; pointer-events: none; cursor: pointer;
+  transform-origin: 50% 85%; opacity: 0; transform: translateY(25%) scale(.6);
+  transition: opacity .25s, transform .3s var(--spring);
   filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .45));
+  -webkit-tap-highlight-color: transparent;
 }
 .dice-table .cup-body {
   position: absolute; inset: 9% 0 0 0;
@@ -621,11 +627,17 @@ details[open] .chev { transform: rotate(90deg); }
   border-radius: 50%; background: radial-gradient(ellipse at 50% 60%, #1b0a16 55%, #2c1024 70%);
   box-shadow: 0 0 0 4px #b0558c inset, 0 0 0 1.5px #e6b44a;
 }
-.dice-table.cup-on .cup { opacity: 1; transform: none; }
+.dice-table.cup-ready .cup { opacity: 1; transform: scale(.82); pointer-events: auto; }
+.dice-table.cup-ready .cup:active { transform: scale(.74) rotate(-6deg); transition-duration: .1s; }
+.dice-table.cup-ready .cup:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; border-radius: 12px; }
+.dice-table.cup-on .cup { opacity: 1; transform: translate(var(--cup-dx), var(--cup-dy)); }
 .dice-table.cup-shake .cup { animation: cup-rattle .16s ease-in-out infinite alternate; }
-.dice-table.cup-toss .cup { opacity: 0; transform: translateY(-18%) rotate(-24deg) scale(.9); transition: opacity .14s, transform .2s ease-out; }
+.dice-table.cup-toss .cup {
+  opacity: 0; transform: translate(var(--cup-dx), calc(var(--cup-dy) - 18%)) rotate(-24deg) scale(.9);
+  transition: opacity .14s, transform .2s ease-out;
+}
 @keyframes cup-rattle {
-  from { transform: translateX(-7%) rotate(-9deg); }
-  to { transform: translate(7%, -5%) rotate(9deg); }
+  from { transform: translate(calc(var(--cup-dx) - 7%), var(--cup-dy)) rotate(-9deg); }
+  to { transform: translate(calc(var(--cup-dx) + 7%), calc(var(--cup-dy) - 5%)) rotate(9deg); }
 }
 .die3d.in-cup, .dice-table .shadow.in-cup { opacity: 0; }

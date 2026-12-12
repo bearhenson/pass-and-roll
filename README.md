@@ -22,7 +22,7 @@ On iPhone or iPad, open the link in Safari, tap **Share**, then **Add to Home Sc
   - 🦥 Sleepy Sloth is easy and good for younger kids.
 
 ### Rolling
-- **A dice cup.** Each roll starts with a cup rising at the front of the table. The loose dice hop in, it rattles, then it tips and pours them out, so everyone can see a roll is happening.
+- **A dice cup.** Whenever you can still roll, the cup rests at the end of the HOLD rail. Tap it (or Roll) and it moves to the front of the table, the loose dice hop in, it rattles, then it tips and pours them out. When you're out of rolls the cup is put away, so if you can see the cup, you can roll.
 - **Real 3D dice with physics.** They're thrown across a felt table, then tumble, bounce off the walls and knock into each other before settling.
 - **Every die rolls its own way.** Each one is thrown at its own speed, height and spin, so you see its sides tumble past and they settle one at a time.
 - **Three ways to roll**: tap **Roll**, **flick the table upward** (a faster flick throws harder), or turn on **Shake to roll** in the Menu. Shake to roll has Hard and Light settings and starts off, so nobody rolls by accident. Shaking never brings up the iPhone's "Undo Typing" box.

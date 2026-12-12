@@ -31,7 +31,7 @@ export class DiceTable {
    * onTap(i): called when a resting die is tapped. onHit(strength): a die hit something.
    * rail: whether to show the hold rail (the home screen's toy dice don't need one).
    */
-  constructor(el, { count = 5, onTap = () => {}, onHit = () => {}, onFlick = null, rail = true, compact = false } = {}) {
+  constructor(el, { count = 5, onTap = () => {}, onHit = () => {}, onFlick = null, onCup = () => {}, rail = true, compact = false } = {}) {
     this.el = el;
     this.count = count;
     this.onTap = onTap;
@@ -58,8 +58,13 @@ export class DiceTable {
           </div>`).join('')}
         ${this.dice.map((_, i) => `<div class="hit" data-i="${i}" role="button" tabindex="0"></div>`).join('')}
       </div></div>
-      ${rail ? '<div class="cup" aria-hidden="true"><div class="cup-body"></div><div class="cup-rim"></div></div>' : ''}`;
+      ${rail ? '<button class="cup" aria-label="Roll the dice" tabindex="-1"><span class="cup-body"></span><span class="cup-rim"></span></button>' : ''}`;
     this.floor = el.querySelector('.floor');
+    this.cupEl = el.querySelector('.cup');
+    if (this.cupEl) {
+      // While a roll is available the cup rests at the end of the hold rail: tap it to roll.
+      this.cupEl.addEventListener('click', (e) => { e.stopPropagation(); if (!this.busy && this.el.classList.contains('cup-ready')) onCup(); });
+    }
     this.dieEls = [...el.querySelectorAll('.die3d')];
     this.shadowEls = [...el.querySelectorAll('.shadow')];
     // Flat, invisible tap targets level with the dice tops. (Tapping the 3D cubes themselves
@@ -145,13 +150,33 @@ export class DiceTable {
       for (const d of this.dice) if (!d.held) { d.y *= k; if (d.home) d.home.y *= k; }
     }
     for (const d of this.dice) if (d.held) Object.assign(d, this.railSpot(this.dice.indexOf(d)));
+    if (this.cupEl) {
+      // Resting spot: the right end of the rail. Rolling spot: front and center of the tray.
+      const cw = this.size * 1.7; const ch = this.size * 1.9;
+      const restLeft = this.w - cw - 2;
+      const restTop = (this.trayH + this.railH) * 0.95 + 22 - ch - 4;
+      const rollLeft = this.w / 2 - cw / 2;
+      const rollTop = this.trayH * 0.93 - this.size * 1.75;
+      Object.assign(this.cupEl.style, { left: `${restLeft}px`, top: `${restTop}px`, width: `${cw}px`, height: `${ch}px` });
+      this.el.style.setProperty('--cup-dx', `${rollLeft - restLeft}px`);
+      this.el.style.setProperty('--cup-dy', `${rollTop - restTop}px`);
+    }
     this.draw();
   }
 
   railSpot(i) {
     const pad = this.size * 0.35;
-    const gap = (this.w - pad * 2) / this.count;
+    const gap = (this.w - pad * 2 - this.cupZone()) / this.count;
     return { x: pad + gap * (i + 0.5), y: this.trayH + this.railH / 2 + 2 };
+  }
+
+  cupZone() { return this.hasRail ? this.size * 1.55 : 0; }
+
+  // Show the resting cup (a roll is available) or hide it (no rolls left, or rolling).
+  setCupReady(ready) {
+    if (!this.cupEl) return;
+    this.el.classList.toggle('cup-ready', !!ready);
+    this.cupEl.tabIndex = ready ? 0 : -1;
   }
 
   // Neat resting spots in the tray, used when there's no throw to show (resume, undo).

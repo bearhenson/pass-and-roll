@@ -228,8 +228,8 @@ function hintText() {
     const pts = options(game)[pick];
     return pts ? `💡 Coach: ${LABELS[pick]} for ${pts}` : `💡 Coach: take the 0 in ${LABELS[pick]}, it costs the least`;
   }
-  if (!hasRolled(game) && !settings.flickTried) return 'Tap Roll, or flick the table upward to throw';
-  if (!hasRolled(game)) return game.players.length > 1 ? 'Give them a roll!' : 'Tap Roll to start your turn';
+  if (!hasRolled(game) && !settings.flickTried) return 'Tap the cup or Roll, or flick the table upward';
+  if (!hasRolled(game)) return game.players.length > 1 ? 'Give them a roll!' : 'Tap the cup or Roll to start your turn';
   if (ui.pending) return 'Tap the box again, or the button, to score it';
   if (game.rollsLeft > 0) return 'Tap dice to hold them, or pick a box';
   return 'Pick a box to score';
@@ -310,6 +310,8 @@ function updateGame() {
   document.getElementById('controls').innerHTML = controlsHTML();
   document.getElementById('tiles').innerHTML = tilesHTML();
   document.querySelector('.game').style.setProperty('--seat', seatColor(game.current));
+  // The cup is out whenever the player can still roll.
+  table?.setCupReady(!ui.rolling && !game.over && game.rollsLeft > 0);
   document.querySelector('.chip.current')?.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: 'smooth' });
 }
 
@@ -511,6 +513,7 @@ function render() {
       app.innerHTML = gameSkeleton();
       table = new DiceTable(document.getElementById('table'), {
         onTap: (i) => act('hold', i),
+        onCup: () => act('roll'),
         onFlick: (power) => { if (!settings.flickTried) { settings.flickTried = true; save(SETTINGS_KEY, settings); } act('roll', power); },
         onHit: (s) => { playHit(s); if (s > 0.5) buzz(8); },
       });
@@ -702,6 +705,7 @@ const actions = {
     ui.pending = null;
     ui.undo = null; // once the next roll is seen, the last score is locked in
     ui.rolling = true;
+    table.setCupReady(false);
     buzz(15);
     lastRoll = table.roll(game.dice, power).then(() => {
       ui.rolling = false;
