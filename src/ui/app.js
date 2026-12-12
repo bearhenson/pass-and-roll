@@ -8,6 +8,7 @@ import { playRoll, playScore, playFanfare, setMuted, isMuted } from './sound.js'
 const SAVE_KEY = 'passandroll.game.v1';
 const SETUP_KEY = 'passandroll.setup.v1';
 const SETTINGS_KEY = 'passandroll.settings.v1';
+let offlineReady = false;
 const app = document.getElementById('app');
 
 // ---------- persistence (works offline; wrapped because storage can be unavailable) ----------
@@ -71,7 +72,8 @@ function setupScreen() {
     </section>
     <div class="stack" style="margin-top:16px">
       <button class="primary" data-action="start">Start game</button>
-    </div>`;
+    </div>
+    ${offlineReady ? '<p class="offline-note">✓ Ready to play without internet</p>' : ''}`;
 }
 
 function resumeScreen() {
@@ -339,6 +341,11 @@ app.addEventListener('input', (e) => {
 render();
 
 // Offline support: cache the app so it works on trains and planes.
+// Once the offline copy is saved, the setup screen says so.
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.ready.then(() => {
+    offlineReady = true;
+    if (ui.screen === 'setup') render();
+  });
 }

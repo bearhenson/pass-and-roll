@@ -176,3 +176,5 @@ button { font: inherit; cursor: pointer; }
   .celebration .banner { animation: fade 2.6s linear both; }
 }
 @keyframes fade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+
+.offline-note { text-align: center; color: #cfe3d8; font-size: .9rem; margin: 14px 0 0; }

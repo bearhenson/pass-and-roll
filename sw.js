@@ -1,5 +1,5 @@
 // Offline cache. Bump CACHE whenever you change any file, so devices pick up the new version.
-const CACHE = 'pass-and-roll-v2';
+const CACHE = 'pass-and-roll-v3';
 const FILES = [
   './',
   'index.html',
@@ -28,15 +28,23 @@ self.addEventListener('activate', (e) => {
 });
 
 // Network first (so updates arrive when online), cache when offline.
+// On a weak connection (trains!) we don't wait more than 3 seconds before using the cached copy.
+const NETWORK_TIMEOUT_MS = 3000;
+
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
+  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
+  const fromCache = () => caches.match(e.request, { ignoreSearch: true });
+  const fromNetwork = fetch(e.request).then((res) => {
+    if (res.ok) {
+      const copy = res.clone();
+      caches.open(CACHE).then((c) => c.put(e.request, copy));
+    }
+    return res;
+  });
+  const slow = new Promise((resolve) => setTimeout(resolve, NETWORK_TIMEOUT_MS)).then(fromCache);
   e.respondWith(
-    fetch(e.request)
-      .then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, copy));
-        return res;
-      })
-      .catch(() => caches.match(e.request, { ignoreSearch: true })),
+    Promise.race([fromNetwork, slow.then((hit) => hit || fromNetwork)])
+      .catch(() => fromCache())
+      .then((res) => res || fromNetwork),
   );
 });
