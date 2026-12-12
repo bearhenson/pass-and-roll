@@ -104,6 +104,7 @@ export class DiceTable {
 
     this.resizeObserver = new ResizeObserver(() => this.layout());
     this.resizeObserver.observe(el);
+    if (el.parentElement) this.resizeObserver.observe(el.parentElement);
     this.layout();
   }
 
@@ -113,16 +114,34 @@ export class DiceTable {
     const w = this.el.clientWidth || 340;
     const oldW = this.w;
     this.w = w;
-    this.size = Math.round(Math.max(40, Math.min(66, w / (this.compact ? 6 : 7.2))));
-    this.trayH = Math.round(this.compact ? this.size * 2.4 : Math.max(this.size * 3.1, Math.min(w * 0.5, 250)));
-    this.railH = this.hasRail ? Math.round(this.size * 1.4) : 0;
+    // In landscape the table gets a fixed amount of height (see .fit in styles.css); shrink to it.
+    const box = this.el.parentElement;
+    const cap = box?.classList.contains('table-wrap') && getComputedStyle(box).getPropertyValue('--fit').trim() === '1'
+      ? box.clientHeight : 0;
+    let size = Math.round(Math.max(40, Math.min(66, w / (this.compact ? 6 : 7.2))));
+    let trayH; let railH;
+    for (;;) {
+      trayH = Math.round(this.compact ? size * 2.4 : Math.max(size * 3.1, Math.min(w * 0.5, 250)));
+      railH = this.hasRail ? Math.round(size * 1.4) : 0;
+      if (!cap) break;
+      trayH = Math.min(trayH, Math.floor((cap - 22) / 0.95 - railH));
+      if (trayH >= size * 2.7 || size <= 30) break;
+      size -= 1;
+    }
+    this.size = size; this.trayH = trayH; this.railH = railH;
     this.el.style.setProperty('--die', `${this.size}px`);
     this.el.style.setProperty('--tray-h', `${this.trayH}px`);
     this.el.style.setProperty('--rail-h', `${this.railH}px`);
     this.el.style.height = `${Math.round((this.trayH + this.railH) * 0.95 + 22)}px`;
+    const oldH = this.trayH0;
+    this.trayH0 = this.trayH;
     if (oldW && oldW !== w) {
       const k = w / oldW;
       for (const d of this.dice) { d.x *= k; if (d.home) d.home.x *= k; }
+    }
+    if (oldH && oldH !== this.trayH) {
+      const k = this.trayH / oldH;
+      for (const d of this.dice) if (!d.held) { d.y *= k; if (d.home) d.home.y *= k; }
     }
     for (const d of this.dice) if (d.held) Object.assign(d, this.railSpot(this.dice.indexOf(d)));
     this.draw();
@@ -135,6 +154,31 @@ export class DiceTable {
   }
 
   // Neat resting spots in the tray, used when there's no throw to show (resume, undo).
+  // A resting spot for die i near `want` that doesn't touch any of `others` (dice already
+  // lying in the tray). Dice can sit at any angle, so they need about 1.3 sizes between centers.
+  freeSpot(i, want, others = this.dice.filter((o, j) => j !== i && !o.held)) {
+    const need = this.size * 1.32;
+    const clear = (p) => others.every((o) => Math.hypot(o.x - p.x, o.y - p.y) >= need);
+    const m = this.size * 0.75 + 6;
+    const inTray = (p) => ({ x: Math.min(this.w - m, Math.max(m, p.x)), y: Math.min(this.trayH - m, Math.max(m, p.y)) });
+    const start = inTray(want);
+    if (clear(start)) return { ...want, ...start };
+    let best = null; let bestScore = Infinity; let roomiest = start; let roomiestGap = -1;
+    const step = this.size * 0.25;
+    for (let x = m; x <= this.w - m + 0.1; x += step) {
+      for (let y = m; y <= this.trayH - m + 0.1; y += step) {
+        const p = { x, y };
+        const d = Math.hypot(x - start.x, y - start.y);
+        if (clear(p)) { if (d < bestScore) { best = p; bestScore = d; } }
+        else {
+          const gap = Math.min(...others.map((o) => Math.hypot(o.x - x, o.y - y)));
+          if (gap > roomiestGap) { roomiestGap = gap; roomiest = p; }
+        }
+      }
+    }
+    return { ...want, ...(best ?? roomiest) };
+  }
+
   traySpot(i, n = this.count) {
     const gap = this.w / (n + 1);
     const wobble = [0, 0.18, -0.12, 0.1, -0.2][i % 5];
@@ -196,14 +240,17 @@ export class DiceTable {
     this.busy = false;
     const rolling = dice.filter((d) => !d.held).length;
     let k = 0;
+    const placed = [];
     dice.forEach((src, i) => {
       const d = this.dice[i];
       if (src.value != null) this.setFaces(i, src.value, src.color);
       d.held = !!src.held;
       if (d.held) Object.assign(d, this.railSpot(i), { z: 0, q: restingOrientation(d.value, 0) });
       else {
-        const spot = d.home ?? this.traySpot(k, rolling);
-        Object.assign(d, spot, { z: 0, q: restingOrientation(d.value, d.home?.yaw ?? 0) });
+        const spot = this.freeSpot(i, d.home ?? this.traySpot(k, rolling), placed);
+        if (d.home) d.home = { ...d.home, x: spot.x, y: spot.y };
+        Object.assign(d, { x: spot.x, y: spot.y }, { z: 0, q: restingOrientation(d.value, d.home?.yaw ?? 0) });
+        placed.push(d);
         k++;
       }
     });
@@ -229,7 +276,9 @@ export class DiceTable {
         d.home = { x: d.x, y: d.y, yaw: Math.atan2(qRotate(d.q, [1, 0, 0])[1], qRotate(d.q, [1, 0, 0])[0]) };
         return { ...this.railSpot(i), z: 0, q: restingOrientation(d.value, 0) };
       }
-      const home = d.home ?? this.traySpot(i);
+      // Back to where it was, unless a newer roll has put another die there.
+      const home = this.freeSpot(i, d.home ?? this.traySpot(i));
+      d.home = { ...home, yaw: home.yaw ?? 0 };
       return { x: home.x, y: home.y, z: 0, q: restingOrientation(d.value, home.yaw ?? 0) };
     });
     return this.tween(targets, 260, true);

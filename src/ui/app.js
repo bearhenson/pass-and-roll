@@ -109,7 +109,6 @@ function setupScreen() {
       <header class="hero">
         <div class="toy" id="toy" aria-label="Tap the dice to toss them"></div>
         <h1 class="wordmark"><span>Pass</span> <em>&amp;</em> <span>Roll</span></h1>
-        <p class="tagline">Five dice. One device. The whole family.</p>
       </header>
       <div id="setup-body">${setupBody()}</div>
     </div>`;
@@ -130,7 +129,7 @@ function setupBody() {
     </div>` : `
     <div class="player-row" style="--seat:${seatColor(i)}">
       <button class="avatar big-tap" data-action="emoji" data-i="${i}" aria-label="Change ${esc(p.name)}'s animal">${p.emoji}</button>
-      <input data-i="${i}" value="${esc(p.name)}" maxlength="14" aria-label="Player ${i + 1} name" autocomplete="off" enterkeyhint="done">
+      <span class="name-slot" data-i="${i}"></span>
       ${setup.players.length > 1 ? `<button class="icon-btn" data-action="remove" data-i="${i}" aria-label="Remove ${esc(p.name)}">✕</button>` : ''}
     </div>`)).join('');
   return `
@@ -519,10 +518,45 @@ function render() {
     const body = document.getElementById('setup-body');
     if (body && toy) body.innerHTML = setupBody();
     else { app.innerHTML = setupScreen(); mountToy(); }
+    mountNameFields();
   }
   else if (ui.screen === 'resume') app.innerHTML = resumeScreen();
   else updateGame();
   updateLayer();
+}
+
+// Name boxes live in their own little frames. iPhones keep an "Undo Typing" history for
+// typing on a page and offer it whenever the phone is shaken, which would pop up during
+// Shake to roll. Typing inside a frame that is removed when the screen changes leaves no
+// history behind, so shaking never brings that box up.
+function mountNameFields() {
+  const css = getComputedStyle(document.body);
+  document.querySelectorAll('.name-slot').forEach((slot) => {
+    const i = Number(slot.dataset.i);
+    const row = slot.closest('.player-row');
+    const seat = getComputedStyle(row).getPropertyValue('--seat').trim() || '#ff8a3d';
+    const frame = document.createElement('iframe');
+    frame.className = 'name-frame';
+    frame.title = `Player ${i + 1} name`;
+    frame.srcdoc = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+      html,body{margin:0;background:transparent;overflow:hidden}
+      input{box-sizing:border-box;width:100%;height:52px;padding:0 14px;font-family:${css.fontFamily.replace(/"/g, "'")};font-size:1.1rem;font-weight:700;
+        color:#26223f;border-radius:14px;border:2.5px solid #ebe3d0;background:#fff;transition:border-color .2s;-webkit-appearance:none;appearance:none}
+      input:focus{outline:none;border-color:${seat}}
+    </style></head><body><input maxlength="14" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Player ${i + 1} name"></body></html>`;
+    frame.addEventListener('load', () => {
+      const input = frame.contentDocument?.querySelector('input');
+      if (!input) return;
+      input.value = setup.players[i]?.name ?? '';
+      input.addEventListener('input', () => {
+        if (!setup.players[i]) return;
+        setup.players[i].name = input.value;
+        save(SETUP_KEY, setup);
+      });
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
+    });
+    slot.replaceWith(frame);
+  });
 }
 
 function mountToy() {
@@ -789,12 +823,6 @@ document.addEventListener('click', (e) => {
   act(el.dataset.action, el);
 });
 
-app.addEventListener('input', (e) => {
-  if (e.target.matches('.player-row input')) {
-    setup.players[Number(e.target.dataset.i)].name = e.target.value;
-    save(SETUP_KEY, setup);
-  }
-});
 
 render();
 
