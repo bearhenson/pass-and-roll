@@ -209,17 +209,12 @@ export function simulateThrow({ dice, tray, size, power = 1, rng = Math.random }
   }
   if (frames.length * stepsPerFrame * dt < 0.3) record();
 
-  // The dice that came to rest last get the dramatic reveal (see revealSpin): the last
-  // two when three or more were thrown, otherwise the last one.
   const last = frames.length - 1;
   const settle = bodies.map((b) => (b.settled < 0 ? last : Math.max(4, b.settled)));
-  const order = dice.map((_, i) => i).sort((a, b) => settle[b] - settle[a]);
-  const late = order.slice(0, n >= 3 ? 2 : 1);
 
-  // Steer each of the other dice so it lands on its rolled value by the time it stops,
+  // Steer each die so it lands on its rolled value by the time it stops,
   // blending the correction in over its own flight so it hides inside the tumbling.
   dice.forEach((d, i) => {
-    if (late.includes(i)) return;
     const end = settle[i];
     const free = frames[end][i].q;
     const yaw = (rng() - 0.5) * 0.7;
@@ -231,22 +226,5 @@ export function simulateThrow({ dice, tray, size, power = 1, rng = Math.random }
     }
   });
 
-  return { frames, hits, duration: last / fps, late };
-}
-
-/**
- * The reveal for a late die: it hops up spinning like a top, tilted so its sides flash
- * past, slows down, wobbles, and drops onto its number. Returns { q, z } for t from 0 to 1;
- * at t = 1 it shows `value` exactly.
- */
-export function revealSpin(from, value, t, { yaw = 0, turns = 3, size = 50 } = {}) {
-  const target = restingOrientation(value, yaw);
-  const e = 1 - (1 - t) ** 3; // fast start, slow finish
-  const spin = qAxis(0, 0, 1, turns * Math.PI * 2 * (1 - e)); // unwinds to 0 at the end
-  // Tilt onto an edge while spinning, easing flat at the end with a last little wobble.
-  const tilt = 0.6 * Math.sin(Math.PI * Math.min(1, t * 1.15)) + (t > 0.85 ? Math.sin((t - 0.85) * 40) * 0.08 * (1 - t) * 6 : 0);
-  const lean = qAxis(1, 0.3, 0, tilt);
-  const q = t >= 1 ? target : qNorm(qMul(spin, qMul(lean, qSlerp(from, target, smooth(Math.min(1, t * 1.25))))));
-  const z = t >= 1 ? 0 : size * 0.9 * Math.sin(Math.PI * Math.min(1, t / 0.9)) ** 0.7;
-  return { q, z };
+  return { frames, hits, duration: last / fps };
 }

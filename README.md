@@ -24,7 +24,6 @@ On iPhone or iPad, open the link in Safari, tap **Share**, then **Add to Home Sc
 ### Rolling
 - **Real 3D dice with physics.** They're thrown across a felt table, then tumble, bounce off the walls and knock into each other before settling.
 - **Every die rolls its own way.** Each one is thrown at its own speed, height and spin, so you see its sides tumble past and they settle one at a time.
-- **Dramatic reveal.** The last two dice glow gold and spin on a corner before they drop, with a drumroll-style sound, so the big moment lands last.
 - **Three ways to roll**: tap **Roll**, **flick the table upward** (a faster flick throws harder), or turn on **Shake to roll** in the Menu. Shake to roll has Hard and Light settings and starts off, so nobody rolls by accident.
 - **Tap a die to hold it.** It slides onto the HOLD rail. Tap it again to put it back.
 - Clacking dice sounds, a chime when you score, and a fanfare with confetti for **5 of a Kind** or a **Flush**.
@@ -47,7 +46,7 @@ On iPhone or iPad, open the link in Safari, tap **Share**, then **Add to Home Sc
 ### Comfort and access
 - Works one-handed on a small phone and scales up to a desktop. Every tap target is 44px or bigger.
 - Rainbow dice show a **shape as well as a color** (red ▲, green ◆, blue ■) for colorblind players.
-- Respects **Reduced Motion**: no dice throw, reveal spin or confetti, just the result.
+- Respects **Reduced Motion**: no dice throw or confetti, just the result.
 - Sound on/off switch in the Menu.
 - Saves the game in progress if the app gets closed.
 - Asks before ending a game.

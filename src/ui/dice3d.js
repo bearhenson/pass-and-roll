@@ -3,7 +3,7 @@
 //
 // The table never decides a number. It is told what the dice show and animates to it.
 
-import { simulateThrow, revealSpin, restingOrientation, qMatrix, qRotate, qSlerp, FACE_ROT, FACE_NORMAL } from './physics.js';
+import { simulateThrow, restingOrientation, qMatrix, qRotate, qSlerp, FACE_ROT, FACE_NORMAL } from './physics.js';
 
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 const LIGHT = (() => { const v = [-0.35, -0.55, 0.76]; const n = Math.hypot(...v); return v.map((c) => c / n); })();
@@ -31,13 +31,12 @@ export class DiceTable {
    * onTap(i): called when a resting die is tapped. onHit(strength): a die hit something.
    * rail: whether to show the hold rail (the home screen's toy dice don't need one).
    */
-  constructor(el, { count = 5, onTap = () => {}, onHit = () => {}, onFlick = null, onReveal = () => {}, rail = true, compact = false } = {}) {
+  constructor(el, { count = 5, onTap = () => {}, onHit = () => {}, onFlick = null, rail = true, compact = false } = {}) {
     this.el = el;
     this.count = count;
     this.onTap = onTap;
     this.onHit = onHit;
     this.onFlick = onFlick;
-    this.onReveal = onReveal;
     this.hasRail = rail;
     this.compact = compact;
     this.busy = false;
@@ -277,28 +276,24 @@ export class DiceTable {
     idx.forEach((i) => this.setFaces(i, dice[i].value, dice[i].color));
     if (!idx.length) return Promise.resolve();
 
-    const { frames, hits, late } = simulateThrow({
+    const { frames, hits } = simulateThrow({
       dice: idx.map((i) => ({ value: dice[i].value, from: { q: this.dice[i].q } })),
       tray: { width: this.w, height: this.trayH, inset: 10 },
       size: this.size,
       power,
     });
-    const lateDice = late.map((k) => idx[k]);
     const finish = () => {
       idx.forEach((i) => {
         const d = this.dice[i];
         const ax = qRotate(d.q, [1, 0, 0]);
         d.home = { x: d.x, y: d.y, yaw: Math.atan2(ax[1], ax[0]) };
       });
-      this.dieEls.forEach((el) => el.classList.remove('spotlight'));
-      this.el.querySelectorAll('.shadow.glow').forEach((el) => el.classList.remove('glow'));
       this.draw();
     };
     const end = frames[frames.length - 1];
     if (reducedMotion()) {
       idx.forEach((i, k) => {
-        const q = lateDice.includes(i) ? revealSpin(end[k].q, dice[i].value, 1).q : end[k].q;
-        Object.assign(this.dice[i], { x: end[k].x, y: end[k].y, z: 0, q });
+        Object.assign(this.dice[i], { x: end[k].x, y: end[k].y, z: 0, q: end[k].q });
       });
       finish(); this.onHit(0.5);
       return Promise.resolve();
@@ -307,16 +302,9 @@ export class DiceTable {
     this.busy = true;
     // The dice start from wherever they are: swing them into the throw over the first frames.
     const start = idx.map((i) => ({ x: this.dice[i].x, y: this.dice[i].y }));
-    // The late dice's big finish: each spins on a corner and drops onto its number, the
-    // last one a beat after the other.
-    const reveal = lateDice.map((i, n) => ({
-      i, from: end[idx.indexOf(i)].q, yaw: (Math.random() - 0.5) * 0.6,
-      ms: lateDice.length === 1 ? 1300 : n === 0 ? 1000 : 1700, turns: 2 + n + Math.random(), landed: false,
-    }));
     return new Promise((resolve) => {
       const t0 = performance.now();
       let nextHit = 0;
-      let revealStart = null;
       const frame = (now) => {
         const t = Math.max(0, now - t0) / 1000; // the first frame's time can be a hair before t0
         const f = Math.min(frames.length - 1, Math.floor(t * 60));
@@ -329,26 +317,7 @@ export class DiceTable {
         });
         while (nextHit < hits.length && hits[nextHit].t <= t) this.onHit(hits[nextHit++].strength);
 
-        if (f === frames.length - 1) {
-          if (revealStart == null) {
-            revealStart = now;
-            reveal.forEach((r) => { this.dieEls[r.i].classList.add('spotlight'); this.el.querySelector(`.shadow[data-i="${r.i}"]`)?.classList.add('glow'); });
-          }
-          const rt = now - revealStart;
-          for (const r of reveal) {
-            const p = Math.min(1, rt / r.ms);
-            const { q, z } = revealSpin(r.from, dice[r.i].value, p, { yaw: r.yaw, turns: r.turns, size: this.size });
-            Object.assign(this.dice[r.i], { q, z });
-            if (p >= 1 && !r.landed) {
-              r.landed = true;
-              this.dieEls[r.i].classList.remove('spotlight'); this.el.querySelector(`.shadow[data-i="${r.i}"]`)?.classList.remove('glow');
-              this.onHit(1);
-              this.onReveal(r.i, reveal.every((o) => o.landed));
-              this.el.classList.remove('thud'); void this.el.offsetWidth; this.el.classList.add('thud');
-            }
-          }
-          if (reveal.every((r) => r.landed)) { this.draw(); finish(); this.busy = false; resolve(); return; }
-        }
+        if (f === frames.length - 1) { this.draw(); finish(); this.busy = false; resolve(); return; }
         this.draw();
         this.anim = requestAnimationFrame(frame);
       };

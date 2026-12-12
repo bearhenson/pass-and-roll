@@ -6,7 +6,7 @@
 
 import { createGame, rollDice, toggleHold, options, scoreCategory, standings, hasRolled, MAX_PLAYERS, ROLLS_PER_TURN } from '../engine/game.js';
 import { categoriesFor, totals, LABELS, celebrations, POINTS } from '../engine/scoring.js';
-import { playScore, playFanfare, playHit, playTap, playReveal, setMuted, isMuted } from './sound.js';
+import { playScore, playFanfare, playHit, playTap, setMuted, isMuted } from './sound.js';
 import { playMusic, stopMusic, musicPlaying } from './music.js';
 import { DiceTable } from './dice3d.js';
 import { suggest } from '../engine/coach.js';
@@ -510,7 +510,6 @@ function render() {
         onTap: (i) => act('hold', i),
         onFlick: (power) => { if (!settings.flickTried) { settings.flickTried = true; save(SETTINGS_KEY, settings); } act('roll', power); },
         onHit: (s) => { playHit(s); if (s > 0.5) buzz(8); },
-        onReveal: (i, final) => { playReveal(final); buzz(final ? [12, 40, 18] : 12); },
       });
       table.sync(game.dice.map((d, i) => ({ ...d, value: d.value ?? (i % 6) + 1 })), { waiting: !hasRolled(game) });
     }

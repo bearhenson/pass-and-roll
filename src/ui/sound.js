@@ -93,11 +93,3 @@ export function playTap() {
   tone(a, 880, a.currentTime, 0.07, 0.06, 'sine');
 }
 
-// The big reveal: a bright "ding" that rises when a spinning die lands. Final one is bigger.
-export function playReveal(final = false) {
-  const a = audio(); if (!a) return;
-  const t = a.currentTime;
-  tone(a, final ? 784 : 659, t, 0.3, 0.12, 'sine');
-  tone(a, final ? 1175 : 988, t + 0.05, 0.4, 0.09, 'sine');
-  if (final) tone(a, 1568, t + 0.1, 0.5, 0.06, 'sine');
-}
