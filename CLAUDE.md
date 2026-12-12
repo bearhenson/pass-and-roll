@@ -25,7 +25,9 @@ Several family members of different skill levels build this together with Claude
 - `src/ui/sound.js`: sound effects generated with Web Audio (no sound files), mute setting
 - `icons/`: home screen icons (PNG)
 - `src/engine/scoring.js`: categories, point values (`POINTS`), scoring, Joker rule, totals
-- `src/engine/game.js`: game state: create, roll, hold, score, turn order, standings
+- `src/engine/game.js`: game state: create, roll, hold, score, turn order, standings, Duplicate mode's seeded dice
+- `src/engine/coach.js`: Coach hints (suggests a box)
+- `src/engine/records.js`: family records and badges
 - `tests/`: engine tests
 - `sw.js`, `manifest.webmanifest`: offline support and the home screen app
 - `docs/`: rules, roadmap, family guide, and reference photos of the original iPad game

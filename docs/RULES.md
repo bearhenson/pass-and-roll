@@ -65,6 +65,13 @@ Open questions to check on the iPad:
 
 Tip: take photos of the iPad's scorecard and help screens and put them in `docs/reference/`. Then Claude can read them.
 
-## Not yet built (ideas from the original)
-- **Duplicate mode**: every player gets the same dice rolls, so the game is about skill, not luck.
+## Duplicate (an option for Classic or Rainbow)
+
+Every player gets the same dice, so the game is about decisions, not luck.
+
+- For each round, each roll of the turn (1st, 2nd, 3rd) and each die position, the result is fixed for the whole game. Rainbow colors are fixed the same way.
+- So every player's first roll of a round is identical. If two players reroll the same die on the same roll, it lands the same for both. Holding different dice leads to different results.
+- Everything else (boxes, bonuses, Joker rule) is the same as the chosen mode.
+
+## Not yet built
 - **Battle mode**: hit points instead of points. See `docs/ROADMAP.md`.

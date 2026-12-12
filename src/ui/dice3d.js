@@ -31,11 +31,12 @@ export class DiceTable {
    * onTap(i): called when a resting die is tapped. onHit(strength): a die hit something.
    * rail: whether to show the hold rail (the home screen's toy dice don't need one).
    */
-  constructor(el, { count = 5, onTap = () => {}, onHit = () => {}, rail = true, compact = false } = {}) {
+  constructor(el, { count = 5, onTap = () => {}, onHit = () => {}, onFlick = null, rail = true, compact = false } = {}) {
     this.el = el;
     this.count = count;
     this.onTap = onTap;
     this.onHit = onHit;
+    this.onFlick = onFlick;
     this.hasRail = rail;
     this.compact = compact;
     this.busy = false;
@@ -66,13 +67,40 @@ export class DiceTable {
 
     const tap = (e) => {
       const d = e.target.closest('.hit');
-      if (!d || this.busy) return;
+      if (!d || this.busy || this.dragged) return;
       if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
       this.onTap(Number(d.dataset.i));
     };
     el.addEventListener('click', tap);
     el.addEventListener('keydown', tap);
+
+    // Flick to roll: swipe up across the table. A faster swipe throws harder.
+    if (onFlick) {
+      el.classList.add('flickable');
+      let start = null;
+      el.addEventListener('pointerdown', (e) => {
+        start = { x: e.clientX, y: e.clientY, t: performance.now() };
+        this.dragged = false;
+      });
+      el.addEventListener('pointermove', (e) => {
+        if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 12) this.dragged = true;
+      });
+      el.addEventListener('pointerup', (e) => {
+        if (!start) return;
+        const dy = start.y - e.clientY;
+        const dx = Math.abs(e.clientX - start.x);
+        const ms = Math.max(16, performance.now() - start.t);
+        start = null;
+        if (dy > 40 && dy > dx && ms < 700) {
+          const speed = dy / ms; // pixels per millisecond
+          this.onFlick(Math.max(0.75, Math.min(1.45, 0.6 + speed * 0.45)));
+        }
+        // Let the click that follows a drag be ignored, then reset.
+        setTimeout(() => { this.dragged = false; }, 0);
+      });
+      el.addEventListener('pointercancel', () => { start = null; this.dragged = false; });
+    }
 
     this.resizeObserver = new ResizeObserver(() => this.layout());
     this.resizeObserver.observe(el);
@@ -241,7 +269,7 @@ export class DiceTable {
    * Throw every die that isn't held, landing on the given values.
    * dice: the engine's dice ([{ value, color, held }]). Resolves when they have settled.
    */
-  roll(dice) {
+  roll(dice, power = 1) {
     cancelAnimationFrame(this.anim);
     this.el.classList.remove('waiting');
     const idx = dice.map((d, i) => (d.held ? -1 : i)).filter((i) => i >= 0);
@@ -252,6 +280,7 @@ export class DiceTable {
       dice: idx.map((i) => ({ value: dice[i].value, from: { q: this.dice[i].q } })),
       tray: { width: this.w, height: this.trayH, inset: 10 },
       size: this.size,
+      power,
     });
     const settle = () => {
       const end = frames[frames.length - 1];

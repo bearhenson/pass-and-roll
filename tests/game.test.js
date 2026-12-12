@@ -70,3 +70,41 @@ test('no bonus if the 5-of-a-kind box holds a zero', () => {
   g = scoreCategory(g, 'threes');
   assert.equal(g.players[0].fiveKindBonus, 0);
 });
+
+test('duplicate mode: every player gets the same dice', () => {
+  let g = createGame({ playerNames: ['A', 'B'], duplicate: true, rng: () => 0.42 });
+  assert.equal(g.duplicate, true);
+  // A rolls three times, holding die 0 after the first roll.
+  g = rollDice(g);
+  const a1 = g.dice.map((d) => d.value);
+  g = toggleHold(g, 0);
+  g = rollDice(g);
+  const a2 = g.dice.map((d) => d.value);
+  g = scoreCategory(g, 'chance');
+  // B rolls without holding: first roll matches A's first roll exactly.
+  g = rollDice(g);
+  assert.deepEqual(g.dice.map((d) => d.value), a1);
+  // Second roll: the dice B rerolls match what A got on those same dice.
+  g = rollDice(g);
+  assert.deepEqual(g.dice.slice(1).map((d) => d.value), a2.slice(1));
+});
+
+test('duplicate mode: rolls differ from round to round', () => {
+  let g = createGame({ playerNames: ['A'], duplicate: true, rng: () => 0.42 });
+  const seen = new Set();
+  for (let r = 0; r < 6; r++) {
+    g = rollDice(g);
+    seen.add(g.dice.map((d) => d.value).join(''));
+    g = scoreCategory(g, Object.keys(options(g))[0]);
+  }
+  assert.ok(seen.size >= 5);
+});
+
+test('duplicate rainbow: colors match too', () => {
+  let g = createGame({ mode: 'rainbow', playerNames: ['A', 'B'], duplicate: true, rng: () => 0.7 });
+  g = rollDice(g);
+  const a = g.dice.map((d) => d.value + d.color);
+  g = scoreCategory(g, 'chance');
+  g = rollDice(g);
+  assert.deepEqual(g.dice.map((d) => d.value + d.color), a);
+});

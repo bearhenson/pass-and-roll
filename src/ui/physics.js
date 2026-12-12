@@ -85,11 +85,12 @@ const smooth = (t) => t * t * (3 - 2 * t);
 /**
  * Work out a throw.
  * dice: [{ value, from: { x, y, q } }] for the dice being thrown (held dice are not included).
- * tray: { width, height } of the area they can roll in. size: the die's edge length.
+ * tray: { width, height, inset } of the area they can roll in. size: the die's edge length.
+ * power: how hard to throw (1 is a normal throw; a fast flick is up to about 1.45).
  * Returns { frames, hits, duration }: frames[f][i] = { x, y, z, q } at 60 frames a second,
  * and hits = [{ t, strength }] for clack sounds.
  */
-export function simulateThrow({ dice, tray, size, rng = Math.random }) {
+export function simulateThrow({ dice, tray, size, power = 1, rng = Math.random }) {
   const dt = 1 / 240;
   const fps = 60;
   const stepsPerFrame = 4;
@@ -107,7 +108,7 @@ export function simulateThrow({ dice, tray, size, rng = Math.random }) {
     const lane = (i + 0.5) / n;
     const x = tray.width * (0.2 + 0.6 * lane) + (rng() - 0.5) * size * 0.6;
     const y = maxY - rng() * size * 0.4;
-    const speed = (650 + rng() * 450) * scale;
+    const speed = (650 + rng() * 450) * scale * power;
     const angle = -Math.PI / 2 + (rng() - 0.5) * 0.9 + (lane - 0.5) * 0.5;
     return {
       x, y, z: size * (0.6 + rng() * 0.8),

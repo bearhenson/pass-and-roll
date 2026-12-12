@@ -8,12 +8,15 @@ import { createGame, rollDice, toggleHold, options, scoreCategory, standings, ha
 import { categoriesFor, totals, LABELS, celebrations, POINTS } from '../engine/scoring.js';
 import { playScore, playFanfare, playHit, playTap, setMuted, isMuted } from './sound.js';
 import { DiceTable } from './dice3d.js';
+import { suggest } from '../engine/coach.js';
+import { recordGame, BADGES, modeKey, emptyRecords } from '../engine/records.js';
 
 const SAVE_KEY = 'passandroll.game.v2';
 const OLD_SAVE_KEY = 'passandroll.game.v1';
 const SETUP_KEY = 'passandroll.setup.v2';
 const OLD_SETUP_KEY = 'passandroll.setup.v1';
 const SETTINGS_KEY = 'passandroll.settings.v1';
+const RECORDS_KEY = 'passandroll.records.v1';
 
 const app = document.getElementById('app');
 const layer = document.getElementById('layer');
@@ -25,7 +28,8 @@ const save = (k, v) => { try { v == null ? localStorage.removeItem(k) : localSto
 const EMOJIS = ['🦊', '🐻', '🐼', '🐸', '🦁', '🐯', '🐨', '🐵', '🦄', '🐙', '🐧', '🐢', '🐝', '🦖'];
 const SEAT_COLORS = ['var(--seat-0)', 'var(--seat-1)', 'var(--seat-2)', 'var(--seat-3)'];
 
-const settings = load(SETTINGS_KEY) || { muted: false };
+const settings = { muted: false, coach: false, shake: 'off', ...load(SETTINGS_KEY) };
+let records = load(RECORDS_KEY) || emptyRecords();
 setMuted(settings.muted);
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const buzz = (pattern) => { try { navigator.vibrate?.(pattern); } catch { /* ignore */ } };
@@ -35,7 +39,7 @@ function loadSetup() {
   if (s?.players?.length) return s;
   const old = load(OLD_SETUP_KEY);
   const names = old?.names?.length ? old.names : ['Player 1', 'Player 2'];
-  return { mode: old?.mode || 'classic', players: names.map((name, i) => ({ name, emoji: EMOJIS[i] })) };
+  return { mode: old?.mode || 'classic', duplicate: false, players: names.map((name, i) => ({ name, emoji: EMOJIS[i] })) };
 }
 let setup = loadSetup();
 
@@ -107,6 +111,11 @@ function setupBody() {
           ${modeCard('classic', 'Classic', '13 rounds', `${miniDie(5, 'ivory')}${miniDie(3, 'ivory')}`)}
           ${modeCard('rainbow', 'Rainbow', '17 rounds · colored dice', `${miniDie(4, 'red')}${miniDie(6, 'green')}${miniDie(2, 'blue')}`)}
         </div>
+
+        <button class="row-btn dup" data-action="duplicate" role="switch" aria-checked="${!!setup.duplicate}">
+          <span><b>Duplicate</b><small>Everyone gets the same dice. Best decisions win!</small></span>
+          <span class="switch ${setup.duplicate ? 'on' : ''}"><i></i></span>
+        </button>
       </section>
 
       <section class="panel">
@@ -116,6 +125,7 @@ function setupBody() {
       </section>
 
       <button class="cta" data-action="start">Let's roll! <span aria-hidden="true">🎲</span></button>
+      <button class="ghost" data-action="records">🏆 Family records</button>
       ${offlineReady ? '<p class="offline-note">✓ Ready to play without internet</p>' : ''}`;
 }
 
@@ -166,11 +176,26 @@ function chipsHTML() {
 
 function turnLineHTML() {
   const p = game.players[game.current];
-  return `<b>${esc(p.name)}</b>'s turn <span class="dot">·</span> ${modeName(game.mode)} <span class="dot">·</span> Round ${game.round}/${game.rounds}`;
+  return `<b>${esc(p.name)}</b>'s turn <span class="dot">·</span> ${modeName(game.mode)}${game.duplicate ? ' Duplicate' : ''} <span class="dot">·</span> Round ${game.round}/${game.rounds}`;
+}
+
+function coachPick() {
+  if (!settings.coach || ui.rolling || !hasRolled(game)) return null;
+  const opts = options(game);
+  const pick = suggest(opts, game.players[game.current].scores);
+  // Before the last roll, only speak up for a great roll worth keeping.
+  if (game.rollsLeft > 0 && !(opts[pick] >= 25)) return null;
+  return pick;
 }
 
 function hintText() {
   if (ui.rolling) return '';
+  const pick = coachPick();
+  if (pick && !ui.pending) {
+    const pts = options(game)[pick];
+    return pts ? `💡 Coach: ${LABELS[pick]} for ${pts}` : `💡 Coach: take the 0 in ${LABELS[pick]}, it costs the least`;
+  }
+  if (!hasRolled(game) && !settings.flickTried) return 'Tap Roll, or flick the table upward to throw';
   if (!hasRolled(game)) return game.players.length > 1 ? 'Give them a roll!' : 'Tap Roll to start your turn';
   if (ui.pending) return 'Tap the box again, or the button, to score it';
   if (game.rollsLeft > 0) return 'Tap dice to hold them, or pick a box';
@@ -201,12 +226,13 @@ function tilesHTML() {
   const opts = ui.rolling ? {} : options(game);
   const t = totals(player, game.mode);
 
+  const coach = coachPick();
   const tile = (cat, inner, extra = '') => {
     const v = player.scores[cat];
     const can = cat in opts;
     const state = v != null ? 'filled' : can ? (opts[cat] === 0 ? 'zero' : 'open') : 'empty';
     const shown = v != null ? v : can ? opts[cat] : '';
-    const sel = ui.pending === cat ? ' selected' : '';
+    const sel = (ui.pending === cat ? ' selected' : '') + (coach === cat && !ui.pending ? ' coach' : '');
     const stamp = ui.stamp === cat ? ' stamped' : '';
     const aria = v != null ? `${LABELS[cat]}: scored ${v}` : can ? `Score ${opts[cat]} in ${LABELS[cat]}` : `${LABELS[cat]}: empty`;
     return `<button class="tile ${state}${sel}${stamp} ${extra}" data-action="tile" data-cat="${cat}" aria-label="${aria}" ${can ? '' : 'aria-disabled="true"'}>
@@ -282,6 +308,15 @@ function menuOverlay() {
       <button class="row-btn" data-action="mute" role="switch" aria-checked="${!isMuted()}">
         <span>${isMuted() ? '🔇' : '🔊'} Sound</span><span class="switch ${isMuted() ? '' : 'on'}"><i></i></span>
       </button>
+      <button class="row-btn" data-action="coach" role="switch" aria-checked="${!!settings.coach}">
+        <span>💡 Coach hints</span><span class="switch ${settings.coach ? 'on' : ''}"><i></i></span>
+      </button>
+      <div class="row-btn seg-row"><span>📳 Shake to roll</span>
+        <span class="seg" role="radiogroup" aria-label="Shake to roll">
+          ${[['off', 'Off'], ['hard', 'Hard'], ['light', 'Light']].map(([v, l]) =>
+            `<button role="radio" aria-checked="${settings.shake === v}" data-action="shake" data-v="${v}">${l}</button>`).join('')}
+        </span>
+      </div>
       <button class="row-btn" data-action="scores"><span>📋 Everyone's scorecards</span><span class="chev">›</span></button>
       <details class="rules">
         <summary class="row-btn"><span>📖 How to play</span><span class="chev">›</span></summary>
@@ -290,6 +325,8 @@ function menuOverlay() {
           <p>Then fill one box on your scorecard, even if it scores 0. Most points after every box is filled wins.</p>
           <p><b>Top boxes</b> add up one number. Get 63 or more there for a +35 bonus.</p>
           <p><b>3 / 4 of a Kind</b> and <b>Chance</b> add up all five dice. <b>Full House</b> (3 + 2) is 25, <b>Small Straight</b> (4 in a row) is 30, <b>Large Straight</b> (5 in a row) is 40, and <b>5 of a Kind</b> is 50. Another 5 of a Kind later is +100.</p>
+          <p><b>Rolling:</b> tap Roll, flick the table upward (faster flicks throw harder), or turn on Shake to roll.</p>
+          ${game.duplicate ? '<p><b>Duplicate:</b> everyone gets the same dice each round. If you reroll a die on your 2nd or 3rd roll, it lands the same as it did for anyone else who rerolled that die.</p>' : ''}
           ${game.mode === 'rainbow' ? '<p><b>Rainbow:</b> all five dice the same color is a Flush (35). Three of one color and two of another is a Color Full House (15).</p>' : ''}
         </div>
       </details>
@@ -324,6 +361,43 @@ function scoresOverlay() {
     </div>`;
 }
 
+// "New family record!", personal bests and new badges, under a player's name at game over.
+function newsLine(i, big = false) {
+  const n = ui.news?.[i];
+  if (!n) return '';
+  const bits = [];
+  if (n.familyBest) bits.push('<span class="flag gold">New family record!</span>');
+  else if (n.personalBest) bits.push('<span class="flag">Personal best!</span>');
+  for (const b of n.newBadges) bits.push(`<span class="badge" title="${BADGES[b].how}">${BADGES[b].icon} ${BADGES[b].name}</span>`);
+  return bits.length ? `<span class="news${big ? ' big' : ''}">${bits.join('')}</span>` : '';
+}
+
+function recordsOverlay() {
+  const modes = ['classic', 'rainbow', 'classic-duplicate', 'rainbow-duplicate'];
+  const modeLabel = (m) => m.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+  const bests = modes.filter((m) => records.best[m]).map((m) => `
+    <li><span>${modeLabel(m)}</span><b>${records.best[m].score}</b><small>${esc(records.best[m].name)}</small></li>`).join('');
+  const players = Object.values(records.players).sort((a, b) => b.wins - a.wins || b.games - a.games);
+  const allBadges = Object.entries(BADGES);
+  const people = players.map((p) => `
+    <div class="person">
+      <div class="person-top"><b>${esc(p.name)}</b><span>${p.games} game${p.games === 1 ? '' : 's'} · ${p.wins} win${p.wins === 1 ? '' : 's'}</span></div>
+      <div class="person-best">${modes.filter((m) => p.best[m] != null).map((m) => `<span>${modeLabel(m)} best <b>${p.best[m]}</b></span>`).join('')}</div>
+      <div class="badges">${allBadges.map(([id, b]) => `<span class="badge ${p.badges.includes(id) ? '' : 'locked'}" title="${b.how}">${b.icon}<small>${b.name}</small></span>`).join('')}</div>
+    </div>`).join('');
+  return `
+    <div class="scrim" data-action="closeoverlay"></div>
+    <div class="sheet tall" role="dialog" aria-label="Family records">
+      <div class="grabber"></div>
+      <h2>🏆 Family records</h2>
+      ${bests ? `<ul class="bests">${bests}</ul>` : '<p class="muted">Finish a game to set the first record!</p>'}
+      ${people}
+      ${players.length ? `<details class="rules"><summary class="row-btn"><span>How to earn badges</span><span class="chev">›</span></summary>
+        <div class="rules-body">${allBadges.map(([, b]) => `<p>${b.icon} <b>${b.name}</b>: ${b.how}</p>`).join('')}</div></details>` : ''}
+      <button class="cta" data-action="closeoverlay">Done</button>
+    </div>`;
+}
+
 function overOverlay() {
   const st = standings(game);
   const top = st[0].total;
@@ -334,7 +408,7 @@ function overOverlay() {
   const rows = st.map((s, k) => {
     if (k > 0 && s.total < st[k - 1].total) place = k;
     return `<li style="--seat:${seatColor(s.index)};--delay:${0.25 + k * 0.15}s">
-      <span class="medal">${medal[place]}</span>${avatar(s.index)}<span class="nm">${esc(s.name)}</span>
+      <span class="medal">${medal[place]}</span>${avatar(s.index)}<span class="nm">${esc(s.name)}${newsLine(s.index)}</span>
       <b class="count" data-to="${s.total}">0</b></li>`;
   }).join('');
   const title = solo ? 'Final score' : winners.length > 1 ? 'It\'s a tie!' : `${esc(winners[0].name)} wins!`;
@@ -343,7 +417,7 @@ function overOverlay() {
       <div class="over-card">
         <div class="trophy" aria-hidden="true">${solo ? '🎯' : '🏆'}</div>
         <h2>${title}</h2>
-        ${solo ? `<p class="solo-score count" data-to="${top}">0</p>` : `<ol class="podium">${rows}</ol>`}
+        ${solo ? `<p class="solo-score count" data-to="${top}">0</p>${newsLine(0, true)}` : `<ol class="podium">${rows}</ol>`}
         <button class="cta" data-action="rematch">Play again</button>
         <button class="ghost dark" data-action="newsetup">Change players or game</button>
         ${ui.undo ? `<button class="text-btn" data-action="undo">↶ Undo the last score</button>` : ''}
@@ -353,7 +427,8 @@ function overOverlay() {
 
 function updateLayer() {
   let html = '';
-  if (ui.screen === 'game' && game) {
+  if (ui.overlay === 'records') html = recordsOverlay();
+  else if (ui.screen === 'game' && game) {
     if (game.over) html = overOverlay();
     else if (ui.overlay === 'pass') html = passOverlay();
     else if (ui.overlay === 'menu') html = menuOverlay();
@@ -392,6 +467,7 @@ function render() {
       app.innerHTML = gameSkeleton();
       table = new DiceTable(document.getElementById('table'), {
         onTap: (i) => act('hold', i),
+        onFlick: (power) => { if (!settings.flickTried) { settings.flickTried = true; save(SETTINGS_KEY, settings); } act('roll', power); },
         onHit: (s) => { playHit(s); if (s > 0.5) buzz(8); },
       });
       table.sync(game.dice.map((d, i) => ({ ...d, value: d.value ?? (i % 6) + 1 })), { waiting: !hasRolled(game) });
@@ -445,9 +521,9 @@ function celebrate(lines, color, ms = 2600) {
 }
 
 // ================================================================== actions
-function startGame(mode, players) {
+function startGame(mode, players, duplicate = false) {
   seats = players.map((p) => ({ emoji: p.emoji }));
-  setGame(createGame({ mode, playerNames: players.map((p) => p.name) }));
+  setGame(createGame({ mode, duplicate, playerNames: players.map((p) => p.name) }));
   ui = freshUi('game');
   shownScreen = null;
 }
@@ -474,24 +550,25 @@ const actions = {
   start: () => {
     setup.players = setup.players.map((p, i) => ({ ...p, name: p.name.trim() || `Player ${i + 1}` }));
     save(SETUP_KEY, setup);
-    startGame(setup.mode, setup.players);
+    startGame(setup.mode, setup.players, !!setup.duplicate);
     ui.overlay = setup.players.length > 1 ? 'pass' : null;
   },
   resume: () => { ui.screen = 'game'; ui.overlay = game.players.length > 1 && !hasRolled(game) ? 'pass' : null; },
   newsetup: () => { setGame(null); ui = freshUi('setup'); },
   rematch: () => {
-    startGame(game.mode, game.players.map((p, i) => ({ name: p.name, emoji: seats[i]?.emoji ?? EMOJIS[i] })));
+    startGame(game.mode, game.players.map((p, i) => ({ name: p.name, emoji: seats[i]?.emoji ?? EMOJIS[i] })), game.duplicate);
     ui.overlay = game.players.length > 1 ? 'pass' : null;
   },
 
-  roll: () => {
-    if (ui.rolling || game.rollsLeft === 0 || game.over) return;
+  roll: (arg) => {
+    if (ui.rolling || game.rollsLeft === 0 || game.over || ui.overlay) return;
+    const power = typeof arg === 'number' ? arg : 1;
     setGame(rollDice(game));
     ui.pending = null;
     ui.undo = null; // once the next roll is seen, the last score is locked in
     ui.rolling = true;
     buzz(15);
-    table.roll(game.dice).then(() => {
+    table.roll(game.dice, power).then(() => {
       ui.rolling = false;
       render();
       afterRoll();
@@ -535,6 +612,11 @@ const actions = {
       ui.rolling = false;
       if (ui.screen !== 'game') return;
       if (game.over) {
+        ui.recordsBefore = records;
+        const result = recordGame(records, game, new Date().toISOString().slice(0, 10));
+        records = result.records;
+        ui.news = result.news;
+        save(RECORDS_KEY, records);
         render();
         if (!reducedMotion()) celebrate([], null, 4000);
         playFanfare();
@@ -548,8 +630,9 @@ const actions = {
   },
   undo: () => {
     if (!ui.undo) return;
+    if (game.over && ui.recordsBefore) { records = ui.recordsBefore; save(RECORDS_KEY, records); }
     setGame(ui.undo);
-    ui = { ...ui, undo: null, pending: null, overlay: null };
+    ui = { ...ui, undo: null, pending: null, overlay: null, news: null, recordsBefore: null };
     table.sync(game.dice);
   },
   unpass: () => { ui.overlay = null; },
@@ -558,6 +641,21 @@ const actions = {
   closescores: () => { ui.overlay = null; },
   askquit: () => { ui.confirmQuit = true; },
   closemenu: () => { ui.overlay = null; ui.confirmQuit = false; },
+  duplicate: () => { setup.duplicate = !setup.duplicate; save(SETUP_KEY, setup); playTap(); },
+  records: () => { ui.overlay = 'records'; },
+  closeoverlay: () => { ui.overlay = null; },
+  coach: () => { settings.coach = !settings.coach; save(SETTINGS_KEY, settings); playTap(); },
+  shake: (el) => {
+    const v = el.dataset.v;
+    const apply = () => { settings.shake = v; save(SETTINGS_KEY, settings); render(); };
+    // iPhones ask permission before a page can feel the phone move.
+    if (v !== 'off' && typeof DeviceMotionEvent?.requestPermission === 'function') {
+      DeviceMotionEvent.requestPermission().then((r) => { if (r === 'granted') apply(); }).catch(() => {});
+      return 'skip-render';
+    }
+    apply();
+    return 'skip-render';
+  },
   mute: () => { settings.muted = !settings.muted; setMuted(settings.muted); save(SETTINGS_KEY, settings); playTap(); },
   quit: () => { setGame(null); ui = freshUi('setup'); },
 };
@@ -581,6 +679,29 @@ app.addEventListener('input', (e) => {
 });
 
 render();
+
+// Shake to roll. Two strong jolts within half a second count as a shake, and after a roll
+// it waits a moment, so a phone being passed around doesn't roll by accident.
+// "Hard" needs a real shake; "Light" reacts to a gentler one.
+const SHAKE_FORCE = { hard: 24, light: 15 };
+let jolts = [];
+let shakeQuietUntil = 0;
+window.addEventListener('devicemotion', (e) => {
+  const need = SHAKE_FORCE[settings.shake];
+  if (!need || ui.screen !== 'game' || !game || game.over || ui.overlay || ui.rolling || game.rollsLeft === 0) return;
+  const a = e.acceleration?.x != null ? e.acceleration : null;
+  const g = e.accelerationIncludingGravity;
+  const force = a ? Math.hypot(a.x, a.y, a.z) : g ? Math.abs(Math.hypot(g.x, g.y, g.z) - 9.81) : 0;
+  const now = performance.now();
+  if (now < shakeQuietUntil || force < need) return;
+  jolts = jolts.filter((t) => now - t < 500);
+  jolts.push(now);
+  if (jolts.length >= 2) {
+    jolts = [];
+    shakeQuietUntil = now + 1500;
+    act('roll', Math.min(1.45, 0.85 + force / 60));
+  }
+});
 
 // Offline support: cache the app so it works on trains and planes.
 // Once the offline copy is saved, the home screen says so.

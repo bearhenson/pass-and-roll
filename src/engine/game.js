@@ -6,7 +6,22 @@ import { COLORS, categoriesFor, availableScores, isFiveKind, totals, POINTS } fr
 export const MAX_PLAYERS = 4;
 export const ROLLS_PER_TURN = 3;
 
-export function createGame({ mode = 'classic', playerNames = ['Player 1'] } = {}) {
+// Duplicate mode: every player gets the same dice. For each round, roll number (1st, 2nd,
+// 3rd) and die position, the result is fixed by the game's seed. So if two players reroll
+// the same die on the same roll, they get the same number (and color).
+function seededRandom(...parts) {
+  let h = 2166136261;
+  for (const p of parts) { h ^= p; h = Math.imul(h, 16777619); }
+  // mulberry32
+  return () => {
+    h = (h + 0x6D2B79F5) | 0;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function createGame({ mode = 'classic', playerNames = ['Player 1'], duplicate = false, rng = Math.random } = {}) {
   if (!['classic', 'rainbow'].includes(mode)) throw new Error(`Unknown mode: ${mode}`);
   const names = playerNames.map((n) => String(n).trim()).filter(Boolean);
   if (names.length < 1 || names.length > MAX_PLAYERS) {
@@ -27,6 +42,8 @@ export function createGame({ mode = 'classic', playerNames = ['Player 1'] } = {}
     dice: Array.from({ length: 5 }, () => ({ value: null, color: null, held: false })),
     rollsLeft: ROLLS_PER_TURN,
     over: false,
+    duplicate: !!duplicate,
+    seed: duplicate ? Math.floor(rng() * 2 ** 31) : null,
   };
 }
 
@@ -40,7 +57,12 @@ function rollDie(rng, mode) {
 
 export function rollDice(state, rng = Math.random) {
   if (state.over || state.rollsLeft <= 0) return state;
-  const dice = state.dice.map((d) => (d.held ? d : rollDie(rng, state.mode)));
+  const rollNumber = ROLLS_PER_TURN - state.rollsLeft; // 0, 1 or 2
+  const dice = state.dice.map((d, i) => {
+    if (d.held) return d;
+    const r = state.duplicate ? seededRandom(state.seed, state.round, rollNumber, i) : rng;
+    return rollDie(r, state.mode);
+  });
   return { ...state, dice, rollsLeft: state.rollsLeft - 1 };
 }
 

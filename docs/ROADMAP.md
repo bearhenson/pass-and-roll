@@ -15,22 +15,23 @@ Pick something, put your name next to it in a GitHub Issue, and build it with Cl
 
 ## 🎲 Milestone 2: Feel
 - [x] Better dice roll animation: 3D dice with physics (bounce, tumble, collide, settle)
-- [ ] Shake-to-roll on phones (needs a motion-permission prompt on iPhone)
+- [x] Shake-to-roll on phones (off by default, Hard or Light in the Menu) and flick-the-table to roll
 - [x] Sounds: dice rattle, "5 of a kind!" fanfare (with a mute switch in the Menu)
 - [x] Celebration when someone rolls 5 of a kind or a flush
 - [x] Undo the last score (in case of a mis-tap on the train), until the next player rolls
 
 ## 🏆 Milestone 3: Family records
-- [ ] High scores per player and per mode (saved on the device)
+- [x] High scores per player and per mode (saved on the device), plus badges
 - [ ] Head-to-head record ("Mom leads Scott 14–9")
 - [x] Per-player colors and emoji (tap the animal on the home screen to change it)
 
 ## 🌈 Milestone 4: More modes from the original
-- [ ] Duplicate mode: everyone gets the same rolls
-- [ ] Duplicate Rainbow
+- [x] Duplicate mode: everyone gets the same rolls
+- [x] Duplicate Rainbow
 - [ ] Battle mode
 
 ## 💡 Ideas parking lot
 - ~~Colorblind-friendly option: symbols on colored dice~~ done: red ▲, green ◆, blue ■
 - Dark/light table themes
 - A computer opponent for solo play
+- ~~Coach hints~~ done (Menu → Coach hints)
