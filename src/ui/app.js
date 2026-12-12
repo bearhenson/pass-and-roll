@@ -5,8 +5,8 @@
 // game screen redraws around it, so the dice can keep rolling.
 
 import { createGame, rollDice, toggleHold, options, scoreCategory, standings, hasRolled, MAX_PLAYERS, ROLLS_PER_TURN } from '../engine/game.js';
-import { categoriesFor, totals, LABELS, celebrations, POINTS } from '../engine/scoring.js';
-import { playScore, playFanfare, playHit, playTap, setMuted, isMuted } from './sound.js';
+import { categoriesFor, totals, LABELS, POINTS, cheersFor } from '../engine/scoring.js';
+import { playScore, playFanfare, playHit, playTap, playDoorbell, playWhoosh, playFireworks, playLead, setMuted, isMuted } from './sound.js';
 import { playMusic, stopMusic, musicPlaying } from './music.js';
 import { DiceTable } from './dice3d.js';
 import { suggest } from '../engine/coach.js';
@@ -164,7 +164,7 @@ function setupBody() {
 function resumeScreen() {
   const cur = game.current;
   return `
-    <div class="home">
+    <div class="home resume-home">
       <header class="hero small">
         <h1 class="wordmark"><span>Pass</span> <em>&amp;</em> <span>Roll</span></h1>
         <p class="tagline">Welcome back! Your game is right where you left it.</p>
@@ -228,8 +228,8 @@ function hintText() {
     const pts = options(game)[pick];
     return pts ? `💡 Coach: ${LABELS[pick]} for ${pts}` : `💡 Coach: take the 0 in ${LABELS[pick]}, it costs the least`;
   }
-  if (!hasRolled(game) && !settings.flickTried) return 'Tap the cup or Roll, or flick the table upward';
-  if (!hasRolled(game)) return game.players.length > 1 ? 'Give them a roll!' : 'Tap the cup or Roll to start your turn';
+  if (!hasRolled(game) && !settings.flickTried) return 'The dice are in the cup. Tap it, tap Roll, or flick the table';
+  if (!hasRolled(game)) return 'The dice are in the cup. Tap it to roll!';
   if (ui.pending) return 'Tap the box again, or the button, to score it';
   if (game.rollsLeft > 0) return 'Tap dice to hold them, or pick a box';
   return 'Pick a box to score';
@@ -577,27 +577,62 @@ function mountToy() {
 }
 
 // ================================================================== celebrations
-const CELEBRATION_TEXT = { fiveKind: '5 of a Kind!', flush: 'Flush!' };
+// The player strictly ahead of everyone else, or null when there's a tie at the top.
+function leaderOf(g) {
+  if (g.players.length < 2) return null;
+  const t = g.players.map((p) => totals(p, g.mode).grandTotal);
+  const top = Math.max(...t);
+  return t.filter((v) => v === top).length === 1 ? t.indexOf(top) : null;
+}
+
+// After each roll: cheer for a great roll, but only for a box the player hasn't filled yet,
+// and only once a turn. 5 of a Kind is the exception: it's always the biggest party.
+const SOUNDS = { fanfare: playFanfare, whoosh: playWhoosh, doorbell: playDoorbell };
 
 function afterRoll() {
-  const found = celebrations(game.dice);
-  if (!found.length) return;
-  const color = found.includes('flush') ? game.dice[0].color : null;
-  const lines = found.map((f) => (f === 'flush' ? `${color[0].toUpperCase()}${color.slice(1)} Flush!` : CELEBRATION_TEXT[f]));
-  playFanfare();
+  const keys = cheersFor(game.dice, game.players[game.current].scores, game.mode);
+  const turn = `${game.round}-${game.current}`;
+  if (ui.cheerTurn !== turn) { ui.cheerTurn = turn; ui.cheered = []; }
+
+  if (keys[0] === 'fiveKind') {
+    if (ui.cheered.includes('fiveKind')) return;
+    ui.cheered.push('fiveKind');
+    playFireworks();
+    buzz([60, 50, 60, 50, 60, 50, 200]);
+    celebrate(['5 of a Kind!'], 'fivekind', 5200, { fireworks: true });
+    return;
+  }
+  const found = keys.map((key) => {
+    if (key.endsWith('Flush')) return { key, text: `${LABELS[key]}!`, sound: 'fanfare', look: key.replace('Flush', '') };
+    if (key.endsWith('Straight')) return { key, text: `${FULL_NAMES[key]}!`, sound: 'whoosh', look: 'straight' };
+    return { key, text: `${LABELS[key]}!`, sound: 'doorbell', look: 'house' };
+  });
+  const fresh = found.filter((f) => !ui.cheered.includes(f.key));
+  if (!fresh.length) return;
+  fresh.forEach((f) => ui.cheered.push(f.key));
+  [...new Set(fresh.map((f) => f.sound))].forEach((s, k) => setTimeout(SOUNDS[s], k * 650));
   buzz([40, 60, 40, 60, 120]);
-  celebrate(lines, color);
+  celebrate(fresh.map((f) => f.text), fresh[0].look, 2600 + (fresh.length - 1) * 400);
 }
 
 // Drawn outside #app so redrawing the game doesn't interrupt it. Taps pass straight through.
-function celebrate(lines, color, ms = 2600) {
+function celebrate(lines, color, ms = 2600, { fireworks = false, seat = null, emoji = null } = {}) {
   document.querySelector('.celebration')?.remove();
   const el = document.createElement('div');
   el.className = `celebration${color ? ' ' + color : ''}`;
   el.setAttribute('role', 'status');
-  const confetti = reducedMotion() ? '' : Array.from({ length: 48 }, (_, i) =>
-    `<i style="--x:${Math.random() * 100}vw;--d:${(Math.random() * 0.7).toFixed(2)}s;--r:${Math.floor(Math.random() * 900 - 450)}deg;--c:var(--confetti-${i % 5});--w:${6 + Math.floor(Math.random() * 7)}px"></i>`).join('');
-  el.innerHTML = `${confetti}${lines.length ? `<div class="banner">${lines.map(esc).join('<br>')}</div>` : ''}`;
+  const confetti = reducedMotion() ? '' : Array.from({ length: fireworks ? 90 : 48 }, (_, i) =>
+    `<i style="--x:${Math.random() * 100}vw;--d:${(Math.random() * (fireworks ? 2.2 : 0.7)).toFixed(2)}s;--r:${Math.floor(Math.random() * 900 - 450)}deg;--c:var(--confetti-${i % 5});--w:${6 + Math.floor(Math.random() * 7)}px"></i>`).join('');
+  // Fireworks: bursts of sparks from points across the top of the screen, one after another.
+  const bursts = !fireworks || reducedMotion() ? '' : Array.from({ length: 7 }, (_, b) => {
+    const hue = ['#ffd75e', '#ff7a90', '#7ee0ff', '#9dff8a', '#c79bff', '#ffffff', '#ffb14a'][b];
+    const sparks = Array.from({ length: 26 }, (_, k) =>
+      `<b style="--a:${Math.round((k / 26) * 360 + Math.random() * 8)}deg;--r:${Math.round(70 + Math.random() * 70)}px"></b>`).join('');
+    return `<span class="burst" style="left:${12 + Math.random() * 76}vw;top:${10 + Math.random() * 45}vh;--delay:${(0.3 + b * 0.42).toFixed(2)}s;--h:${hue}">${sparks}</span>`;
+  }).join('');
+  if (seat) el.style.setProperty('--seat', seat);
+  const icon = emoji ? `<span class="banner-icon">${emoji}</span>` : '';
+  el.innerHTML = `${bursts}${confetti}${lines.length ? `<div class="banner">${icon}${lines.map(esc).join('<br>')}</div>` : ''}`;
   document.body.append(el);
   setTimeout(() => el.remove(), ms);
 }
@@ -737,8 +772,13 @@ const actions = {
     ui.undo = isBot(game.current) ? null : game; // states are never mutated, so the old one is a perfect snapshot
     const scorer = game.current;
     const hadBonus = totals(game.players[scorer], game.mode).upperBonus > 0;
+    const leaderBefore = leaderOf(game) ?? ui.lastLeader ?? null;
     setGame(scoreCategory(game, cat));
     const gotBonus = !hadBonus && totals(game.players[scorer], game.mode).upperBonus > 0;
+    const leaderAfter = leaderOf(game);
+    // Someone new out in front (not just the first person to score): say so.
+    const newLeader = leaderAfter != null && leaderBefore != null && leaderAfter !== leaderBefore && !game.over ? leaderAfter : null;
+    if (leaderAfter != null) ui.lastLeader = leaderAfter;
     ui.pending = null;
     playScore();
     buzz(20);
@@ -751,6 +791,8 @@ const actions = {
     game = { ...game, current: next };
     ui.stamp = null;
     ui.bonusFlash = false;
+    // The dice go back in the cup, ready to be passed to the next player.
+    if (!game.over) table.gather();
     if (gotBonus) {
       // Top section reached 63: a party, then a beat longer before handing over.
       setTimeout(() => {
@@ -758,6 +800,12 @@ const actions = {
         buzz([30, 50, 30, 50, 90]);
         celebrate([`Top Bonus! +${POINTS.upperBonus}`, game.players[scorer].name], 'bonus', 3000);
       }, 150);
+    }
+    if (newLeader != null) {
+      setTimeout(() => {
+        playLead();
+        celebrate([`${game.players[newLeader].name} has taken the lead!`], 'lead', 2800, { seat: seatColor(newLeader), emoji: seats[newLeader]?.emoji });
+      }, gotBonus ? 2600 : 250);
     }
     ui.rolling = true; // lock the controls during the hand-off
     setTimeout(() => {
@@ -774,7 +822,6 @@ const actions = {
         playFanfare();
         return;
       }
-      table.gather();
       beginTurn();
       render();
     }, reducedMotion() ? (gotBonus ? 1500 : 0) : gotBonus ? 2300 : 650);

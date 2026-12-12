@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rawScore, availableScores, totals, categoriesFor, celebrations } from '../src/engine/scoring.js';
+import { rawScore, availableScores, totals, categoriesFor, celebrations, cheersFor } from '../src/engine/scoring.js';
 
 // d('34456') -> plain dice; d('34456', 'rrgbb') -> rainbow dice
 const C = { r: 'red', g: 'green', b: 'blue' };
@@ -92,4 +92,14 @@ test('celebrations: 5 of a kind, flush, both, or nothing', () => {
   assert.deepEqual(celebrations(d('66666', 'bbbbb')), ['fiveKind', 'flush']);
   assert.deepEqual(celebrations(d('12345', 'ggggr')), []);
   assert.deepEqual(celebrations([{ value: null, color: null }, ...d('4444')]), []);
+});
+
+test('cheers: only for open boxes, 5 of a Kind always', () => {
+  assert.deepEqual(cheersFor(d('12345', 'bbbbb'), {}, 'rainbow'), ['blueFlush', 'largeStraight']);
+  assert.deepEqual(cheersFor(d('12346', 'bbbbb'), { blueFlush: 15 }, 'rainbow'), ['smallStraight']);
+  assert.deepEqual(cheersFor(d('12345', 'bbbbb'), { blueFlush: 15, largeStraight: 40 }, 'rainbow'), ['smallStraight']);
+  assert.deepEqual(cheersFor(d('22333'), {}, 'classic'), ['fullHouse']);
+  assert.deepEqual(cheersFor(d('22333'), { fullHouse: 25 }, 'classic'), []);
+  assert.deepEqual(cheersFor(d('55555'), { fiveKind: 50 }, 'classic'), ['fiveKind']);
+  assert.deepEqual(cheersFor(d('12345', 'bbbbb'), {}, 'classic'), ['largeStraight']);
 });

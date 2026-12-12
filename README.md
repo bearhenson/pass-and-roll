@@ -22,12 +22,18 @@ On iPhone or iPad, open the link in Safari, tap **Share**, then **Add to Home Sc
   - 🦥 Sleepy Sloth is easy and good for younger kids.
 
 ### Rolling
-- **A dice cup.** Whenever you can still roll, the cup rests at the end of the HOLD rail. Tap it (or Roll) and it moves to the front of the table, the loose dice hop in, it rattles, then it tips and pours them out. When you're out of rolls the cup is put away, so if you can see the cup, you can roll.
+- **A dice cup.** Each turn starts with all five dice in the cup, resting at the end of the HOLD rail. Tap it (or Roll) and it moves to the front of the table, rattles, then tips and pours the dice out. While you have rolls left it stays out, so if you can see the cup, you can roll. When you score, the dice hop back into the cup to be passed to the next player.
 - **Real 3D dice with physics.** They're thrown across a felt table, then tumble, bounce off the walls and knock into each other before settling.
 - **Every die rolls its own way.** Each one is thrown at its own speed, height and spin, so you see its sides tumble past and they settle one at a time.
 - **Three ways to roll**: tap **Roll**, **flick the table upward** (a faster flick throws harder), or turn on **Shake to roll** in the Menu. Shake to roll has Hard and Light settings and starts off, so nobody rolls by accident. Shaking never brings up the iPhone's "Undo Typing" box.
 - **Tap a die to hold it.** It slides onto the HOLD rail. Tap it again to put it back in the tray, in its old spot or the nearest open one, so it never lands on another die.
-- Clacking dice sounds, a chime when you score, and a fanfare with confetti for **5 of a Kind** or a **Flush**.
+- **Celebrations for great rolls**, only when that box is still open on your card (so a second Blue Flush doesn't get cheered):
+  - a doorbell "ding-dong" for a **Full House** or **Color Full House**
+  - a whoosh and a blue banner for a **Small** or **Large Straight**
+  - a fanfare for a **Flush**
+  - **5 of a Kind** is always the biggest party in the game: fireworks, extra confetti and a gold banner
+- Clacking dice sounds and a chime when you score.
+- **New leader announcements**: when someone moves into first place, their animal pops up with a crown and "Bear has taken the lead!"
 - **Background jazz** with three tracks to pick from: **Lounge** (slow and smoky), **Bebop** (quick and bouncy) and **Bossa** (breezy). Choose it on the home screen or in the Menu. It starts Off, is made in code so it works offline, pauses when the app is in the background, and goes quiet with the Sound switch.
 
 ### Scoring
@@ -47,7 +53,7 @@ On iPhone or iPad, open the link in Safari, tap **Share**, then **Add to Home Sc
 
 ### Comfort and access
 - Works one-handed on a small phone and scales up to a desktop. Every tap target is 44px or bigger.
-- **Portrait or landscape.** Turn the device sideways and the table and Roll button sit on the left with the scorecard on the right, all on one screen. The home screen splits the same way.
+- **Portrait or landscape.** Turn the device sideways and the table and Roll button sit on the left with the scorecard on the right, all on one screen. The home screen splits the same way, and the welcome-back, pass and game-over screens keep their buttons in view.
 - Rainbow dice show a **shape as well as a color** (red ▲, green ◆, blue ■) for colorblind players.
 - Respects **Reduced Motion**: no dice throw or confetti, just the result.
 - Sound on/off switch in the Menu.

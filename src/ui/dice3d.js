@@ -266,6 +266,7 @@ export class DiceTable {
     this.busy = false;
     this.el.classList.remove('cup-on', 'cup-shake', 'cup-toss');
     this.el.querySelectorAll('.in-cup').forEach((e) => e.classList.remove('in-cup'));
+    this.allInCup = false;
     const rolling = dice.filter((d) => !d.held).length;
     let k = 0;
     const placed = [];
@@ -283,15 +284,29 @@ export class DiceTable {
       }
     });
     this.el.classList.toggle('waiting', waiting);
+    if (waiting && this.cupEl) this.hideInCup();
     this.draw();
   }
 
-  // Before a turn's first roll: gather the dice in a row in the middle of the tray.
+  // End of a turn: every die hops into the resting cup, ready to be passed to the next player.
   gather() {
     this.dice.forEach((d) => { d.held = false; d.home = null; });
-    const targets = this.dice.map((d, i) => ({ ...this.traySpot(i), z: 0, q: restingOrientation(d.value, 0) }));
     this.el.classList.add('waiting');
-    return this.tween(targets, 380);
+    if (!this.cupEl) {
+      const targets = this.dice.map((d, i) => ({ ...this.traySpot(i), z: 0, q: restingOrientation(d.value, 0) }));
+      return this.tween(targets, 380);
+    }
+    const spot = this.cupRest();
+    const targets = this.dice.map((d) => (this.allInCup ? null : { x: spot.x, y: spot.y, z: this.size * 1.4, q: d.q }));
+    return this.tween(targets, 360, true).then(() => this.hideInCup());
+  }
+
+  // Where the resting cup's mouth is, in tray coordinates.
+  cupRest() { return { x: this.w - this.size * 0.85 - 2, y: this.trayH + this.railH * 0.35 }; }
+
+  hideInCup(indexes = this.dice.map((_, i) => i)) {
+    indexes.forEach((i) => { this.dieEls[i].classList.add('in-cup'); this.shadowEls[i].classList.add('in-cup'); this.hitEls[i].classList.add('in-cup'); });
+    this.allInCup = this.dice.every((_, i) => this.dieEls[i].classList.contains('in-cup'));
   }
 
   // Slide one die to or from the rail.
@@ -363,9 +378,11 @@ export class DiceTable {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     this.el.classList.remove('cup-toss');
     this.el.classList.add('cup-on');
-    const targets = this.dice.map((d, i) => (idx.includes(i) ? { x: cup.x, y: cup.y, z: this.size * 1.2, q: d.q } : null));
-    return this.tween(targets, 230, true).then(() => {
-      idx.forEach((i) => { this.dieEls[i].classList.add('in-cup'); this.shadowEls[i].classList.add('in-cup'); });
+    const loose = idx.filter((i) => !this.dieEls[i].classList.contains('in-cup'));
+    const targets = this.dice.map((d, i) => (loose.includes(i) ? { x: cup.x, y: cup.y, z: this.size * 1.2, q: d.q } : null));
+    const hopIn = loose.length ? this.tween(targets, 230, true) : new Promise((r) => setTimeout(r, 260));
+    return hopIn.then(() => {
+      this.hideInCup(idx);
       this.el.classList.add('cup-shake');
       let n = 0;
       const rattle = setInterval(() => { this.onHit(0.12 + Math.random() * 0.25); if (++n >= 7) clearInterval(rattle); }, 85);
@@ -387,7 +404,10 @@ export class DiceTable {
       power,
       originX: cup?.x,
     });
-    const reveal = () => idx.forEach((i) => { this.dieEls[i].classList.remove('in-cup'); this.shadowEls[i].classList.remove('in-cup'); });
+    const reveal = () => {
+      idx.forEach((i) => { this.dieEls[i].classList.remove('in-cup'); this.shadowEls[i].classList.remove('in-cup'); this.hitEls[i].classList.remove('in-cup'); });
+      this.allInCup = false;
+    };
     const finish = () => {
       idx.forEach((i) => {
         const d = this.dice[i];

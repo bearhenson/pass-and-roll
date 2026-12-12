@@ -63,6 +63,26 @@ export function celebrations(dice) {
   return out;
 }
 
+/**
+ * What a roll deserves a cheer for, given the player's scorecard. Only boxes still open
+ * count, so a second flush of the same color isn't cheered again. 5 of a Kind is always
+ * cheered, alone (it's the biggest moment in the game).
+ * Returns keys from: fiveKind, <color>Flush, largeStraight, smallStraight, fullHouse, colorFullHouse.
+ */
+export function cheersFor(dice, scores, mode) {
+  if (dice.some((d) => d.value == null)) return [];
+  if (isFiveKind(dice)) return ['fiveKind'];
+  const all = categoriesFor(mode).all;
+  const open = (c) => all.includes(c) && scores[c] == null;
+  const out = [];
+  if (mode === 'rainbow' && isFlush(dice) && open(`${dice[0].color}Flush`)) out.push(`${dice[0].color}Flush`);
+  if (open('largeStraight') && rawScore('largeStraight', dice)) out.push('largeStraight');
+  else if (open('smallStraight') && rawScore('smallStraight', dice)) out.push('smallStraight');
+  if (open('fullHouse') && rawScore('fullHouse', dice)) out.push('fullHouse');
+  if (open('colorFullHouse') && rawScore('colorFullHouse', dice)) out.push('colorFullHouse');
+  return out;
+}
+
 function hasRun(dice, length) {
   const v = new Set(dice.map((d) => d.value));
   for (let start = 1; start + length - 1 <= 6; start++) {
