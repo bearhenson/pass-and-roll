@@ -1,0 +1,10 @@
+{
+  "name": "Pass & Roll",
+  "short_name": "Pass & Roll",
+  "description": "Our family's pass-and-play dice game.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1f4d3a",
+  "theme_color": "#1f4d3a"
+}
