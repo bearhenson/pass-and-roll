@@ -19,7 +19,9 @@ Several family members of different skill levels build this together with Claude
 
 ## Map
 - `index.html`, `styles.css`: the page and its look
-- `src/ui/app.js`: screens (setup, resume, game, pass-the-device, game over), saving to localStorage, undo, roll animation, celebrations
+- `src/ui/app.js`: screens (home, resume, game, pass-the-device, menu, scorecards, game over), saving to localStorage, undo, celebrations
+- `src/ui/dice3d.js`: the 3D dice table (CSS 3D cubes), the hold rail, tap targets
+- `src/ui/physics.js`: pure dice physics for the roll (bounces, tumbling, landing on the engine's numbers); tested in `tests/physics.test.js`
 - `src/ui/sound.js`: sound effects generated with Web Audio (no sound files), mute setting
 - `icons/`: home screen icons (PNG)
 - `src/engine/scoring.js`: categories, point values (`POINTS`), scoring, Joker rule, totals

@@ -1,0 +1,292 @@
+// The dice table: real 3D dice (CSS 3D cubes) that tumble across a felt tray using the
+// throws worked out in physics.js. Held dice slide down onto the rail nearest the player.
+//
+// The table never decides a number. It is told what the dice show and animates to it.
+
+import { simulateThrow, restingOrientation, qMatrix, qRotate, qSlerp, FACE_ROT, FACE_NORMAL } from './physics.js';
+
+const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const LIGHT = (() => { const v = [-0.35, -0.55, 0.76]; const n = Math.hypot(...v); return v.map((c) => c / n); })();
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+function faceHTML(value, color) {
+  const cells = Array.from({ length: 9 }, (_, k) => {
+    if (k === 1 && color) return `<span class="mark ${color}"></span>`;
+    return `<span class="pip${PIPS[value].includes(k) ? '' : ' off'}"></span>`;
+  }).join('');
+  return `<div class="face" data-v="${value}">${cells}</div>`;
+}
+
+// matrix3d() for a rotation plus a move, from our row-major matrix.
+function css(q, tx = 0, ty = 0, tz = 0) {
+  const m = qMatrix(q);
+  return `matrix3d(${m[0][0]},${m[1][0]},${m[2][0]},0,${m[0][1]},${m[1][1]},${m[2][1]},0,${m[0][2]},${m[1][2]},${m[2][2]},0,${tx},${ty},${tz},1)`;
+}
+
+const ease = (t) => 1 - (1 - t) ** 3;
+
+export class DiceTable {
+  /**
+   * el: an empty element to draw in. count: number of dice.
+   * onTap(i): called when a resting die is tapped. onHit(strength): a die hit something.
+   * rail: whether to show the hold rail (the home screen's toy dice don't need one).
+   */
+  constructor(el, { count = 5, onTap = () => {}, onHit = () => {}, rail = true, compact = false } = {}) {
+    this.el = el;
+    this.count = count;
+    this.onTap = onTap;
+    this.onHit = onHit;
+    this.hasRail = rail;
+    this.compact = compact;
+    this.busy = false;
+    this.anim = null;
+    this.dice = Array.from({ length: count }, (_, i) => ({
+      value: (i % 6) + 1, color: null, held: false, x: 0, y: 0, z: 0, q: restingOrientation((i % 6) + 1, 0), home: null,
+    }));
+
+    el.classList.add('dice-table');
+    el.innerHTML = `
+      <div class="stage"><div class="floor">
+        <div class="felt"></div>
+        ${rail ? '<div class="rail"><span>HOLD</span></div>' : ''}
+        ${this.dice.map((_, i) => `
+          <div class="shadow" data-i="${i}"></div>
+          <div class="die3d" data-i="${i}" aria-hidden="true">
+            <div class="core cx"></div><div class="core cy"></div><div class="core cz"></div>
+            ${[1, 2, 3, 4, 5, 6].map((v) => faceHTML(v, null)).join('')}
+          </div>`).join('')}
+        ${this.dice.map((_, i) => `<div class="hit" data-i="${i}" role="button" tabindex="0"></div>`).join('')}
+      </div></div>`;
+    this.floor = el.querySelector('.floor');
+    this.dieEls = [...el.querySelectorAll('.die3d')];
+    this.shadowEls = [...el.querySelectorAll('.shadow')];
+    // Flat, invisible tap targets level with the dice tops. (Tapping the 3D cubes themselves
+    // is unreliable: a face seen edge-on can catch taps far away from the die.)
+    this.hitEls = [...el.querySelectorAll('.hit')];
+
+    const tap = (e) => {
+      const d = e.target.closest('.hit');
+      if (!d || this.busy) return;
+      if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      this.onTap(Number(d.dataset.i));
+    };
+    el.addEventListener('click', tap);
+    el.addEventListener('keydown', tap);
+
+    this.resizeObserver = new ResizeObserver(() => this.layout());
+    this.resizeObserver.observe(el);
+    this.layout();
+  }
+
+  destroy() { this.resizeObserver.disconnect(); cancelAnimationFrame(this.anim); }
+
+  layout() {
+    const w = this.el.clientWidth || 340;
+    const oldW = this.w;
+    this.w = w;
+    this.size = Math.round(Math.max(40, Math.min(66, w / (this.compact ? 6 : 7.2))));
+    this.trayH = Math.round(this.compact ? this.size * 2.4 : Math.max(this.size * 3.1, Math.min(w * 0.5, 250)));
+    this.railH = this.hasRail ? Math.round(this.size * 1.4) : 0;
+    this.el.style.setProperty('--die', `${this.size}px`);
+    this.el.style.setProperty('--tray-h', `${this.trayH}px`);
+    this.el.style.setProperty('--rail-h', `${this.railH}px`);
+    this.el.style.height = `${Math.round((this.trayH + this.railH) * 0.95 + 22)}px`;
+    if (oldW && oldW !== w) {
+      const k = w / oldW;
+      for (const d of this.dice) { d.x *= k; if (d.home) d.home.x *= k; }
+    }
+    for (const d of this.dice) if (d.held) Object.assign(d, this.railSpot(this.dice.indexOf(d)));
+    this.draw();
+  }
+
+  railSpot(i) {
+    const pad = this.size * 0.35;
+    const gap = (this.w - pad * 2) / this.count;
+    return { x: pad + gap * (i + 0.5), y: this.trayH + this.railH / 2 + 2 };
+  }
+
+  // Neat resting spots in the tray, used when there's no throw to show (resume, undo).
+  traySpot(i, n = this.count) {
+    const gap = this.w / (n + 1);
+    const wobble = [0, 0.18, -0.12, 0.1, -0.2][i % 5];
+    return { x: gap * (i + 1), y: this.trayH * (0.5 + wobble * 0.6) };
+  }
+
+  setFaces(i, value, color) {
+    const d = this.dice[i];
+    if (d.color === color && d.faced) { d.value = value; return; }
+    d.value = value; d.color = color; d.faced = true;
+    const el = this.dieEls[i];
+    el.classList.remove('red', 'green', 'blue', 'ivory');
+    el.classList.add(color || 'ivory');
+    el.querySelectorAll('.face').forEach((f) => f.remove());
+    el.insertAdjacentHTML('beforeend', [1, 2, 3, 4, 5, 6].map((v) => faceHTML(v, color)).join(''));
+    this.placeFaces(i);
+  }
+
+  placeFaces(i) {
+    const h = this.size / 2;
+    this.dieEls[i].querySelectorAll('.face').forEach((f) => {
+      const v = Number(f.dataset.v);
+      const n = FACE_NORMAL[v];
+      f.style.transform = css(FACE_ROT[v], n[0] * h, n[1] * h, n[2] * h);
+    });
+  }
+
+  label(i) {
+    const d = this.dice[i];
+    return `Die ${i + 1}: ${d.value}${d.color ? ', ' + d.color : ''}${d.held ? ', held. Tap to put it back' : '. Tap to hold'}`;
+  }
+
+  draw() {
+    const s = this.size;
+    this.dice.forEach((d, i) => {
+      const el = this.dieEls[i];
+      if (!el.dataset.placed || el.dataset.size !== String(s)) { this.placeFaces(i); el.dataset.placed = '1'; el.dataset.size = String(s); }
+      el.style.transform = `translate3d(${d.x - s / 2}px, ${d.y - s / 2}px, ${d.z + s / 2}px) ${css(d.q)}`;
+      el.classList.toggle('held', d.held);
+      const hit = this.hitEls[i];
+      hit.style.transform = `translate3d(${d.x - s * 0.65}px, ${d.y - s * 0.65}px, ${s + d.z}px)`;
+      hit.setAttribute('aria-label', this.label(i));
+      // Light each face by how much it faces the lamp.
+      el.querySelectorAll('.face').forEach((f) => {
+        const n = qRotate(d.q, FACE_NORMAL[f.dataset.v]);
+        const lit = n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2];
+        f.style.setProperty('--shade', (0.42 * (1 - Math.max(0, lit))).toFixed(3));
+      });
+      const sh = this.shadowEls[i];
+      const lift = Math.min(1, d.z / (s * 2));
+      sh.style.transform = `translate3d(${d.x - s / 2 + d.z * 0.25}px, ${d.y - s / 2 + d.z * 0.35}px, 0.5px) scale(${1 + lift * 0.5})`;
+      sh.style.opacity = (0.55 * (1 - lift * 0.7)).toFixed(2);
+    });
+  }
+
+  // Show the dice for a game state with no animation.
+  sync(dice, { waiting = false } = {}) {
+    cancelAnimationFrame(this.anim);
+    this.busy = false;
+    const rolling = dice.filter((d) => !d.held).length;
+    let k = 0;
+    dice.forEach((src, i) => {
+      const d = this.dice[i];
+      if (src.value != null) this.setFaces(i, src.value, src.color);
+      d.held = !!src.held;
+      if (d.held) Object.assign(d, this.railSpot(i), { z: 0, q: restingOrientation(d.value, 0) });
+      else {
+        const spot = d.home ?? this.traySpot(k, rolling);
+        Object.assign(d, spot, { z: 0, q: restingOrientation(d.value, d.home?.yaw ?? 0) });
+        k++;
+      }
+    });
+    this.el.classList.toggle('waiting', waiting);
+    this.draw();
+  }
+
+  // Before a turn's first roll: gather the dice in a row in the middle of the tray.
+  gather() {
+    this.dice.forEach((d) => { d.held = false; d.home = null; });
+    const targets = this.dice.map((d, i) => ({ ...this.traySpot(i), z: 0, q: restingOrientation(d.value, 0) }));
+    this.el.classList.add('waiting');
+    return this.tween(targets, 380);
+  }
+
+  // Slide one die to or from the rail.
+  setHeld(i, held) {
+    const d = this.dice[i];
+    d.held = held;
+    const targets = this.dice.map((o, j) => {
+      if (j !== i) return null;
+      if (held) {
+        d.home = { x: d.x, y: d.y, yaw: Math.atan2(qRotate(d.q, [1, 0, 0])[1], qRotate(d.q, [1, 0, 0])[0]) };
+        return { ...this.railSpot(i), z: 0, q: restingOrientation(d.value, 0) };
+      }
+      const home = d.home ?? this.traySpot(i);
+      return { x: home.x, y: home.y, z: 0, q: restingOrientation(d.value, home.yaw ?? 0) };
+    });
+    return this.tween(targets, 260, true);
+  }
+
+  // Move dice to targets (null = stay put), with a little hop.
+  tween(targets, ms, hop = false) {
+    cancelAnimationFrame(this.anim);
+    const from = this.dice.map((d) => ({ x: d.x, y: d.y, z: d.z, q: d.q }));
+    if (reducedMotion()) {
+      targets.forEach((t, i) => { if (t) Object.assign(this.dice[i], t); });
+      this.draw();
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      const start = performance.now();
+      const frame = (now) => {
+        const p = Math.min(1, Math.max(0, now - start) / ms);
+        const e = ease(p);
+        targets.forEach((t, i) => {
+          if (!t) return;
+          const a = from[i]; const d = this.dice[i];
+          d.x = a.x + (t.x - a.x) * e;
+          d.y = a.y + (t.y - a.y) * e;
+          d.z = hop ? Math.sin(Math.PI * p) * this.size * 0.6 : a.z + (t.z - a.z) * e;
+          d.q = qSlerp(a.q, t.q, e);
+        });
+        this.draw();
+        if (p < 1) this.anim = requestAnimationFrame(frame);
+        else { if (hop) this.onHit(0.25); resolve(); }
+      };
+      this.anim = requestAnimationFrame(frame);
+    });
+  }
+
+  /**
+   * Throw every die that isn't held, landing on the given values.
+   * dice: the engine's dice ([{ value, color, held }]). Resolves when they have settled.
+   */
+  roll(dice) {
+    cancelAnimationFrame(this.anim);
+    this.el.classList.remove('waiting');
+    const idx = dice.map((d, i) => (d.held ? -1 : i)).filter((i) => i >= 0);
+    idx.forEach((i) => this.setFaces(i, dice[i].value, dice[i].color));
+    if (!idx.length) return Promise.resolve();
+
+    const { frames, hits } = simulateThrow({
+      dice: idx.map((i) => ({ value: dice[i].value, from: { q: this.dice[i].q } })),
+      tray: { width: this.w, height: this.trayH, inset: 10 },
+      size: this.size,
+    });
+    const settle = () => {
+      const end = frames[frames.length - 1];
+      idx.forEach((i, k) => {
+        const d = this.dice[i];
+        Object.assign(d, { x: end[k].x, y: end[k].y, z: 0, q: end[k].q });
+        const ax = qRotate(d.q, [1, 0, 0]);
+        d.home = { x: d.x, y: d.y, yaw: Math.atan2(ax[1], ax[0]) };
+      });
+      this.draw();
+    };
+    if (reducedMotion()) { settle(); this.onHit(0.5); return Promise.resolve(); }
+
+    this.busy = true;
+    // The dice start from wherever they are: swing them into the throw over the first frames.
+    const start = idx.map((i) => ({ x: this.dice[i].x, y: this.dice[i].y }));
+    return new Promise((resolve) => {
+      const t0 = performance.now();
+      let nextHit = 0;
+      const frame = (now) => {
+        const t = Math.max(0, now - t0) / 1000; // the first frame's time can be a hair before t0
+        const f = Math.min(frames.length - 1, Math.floor(t * 60));
+        const blend = Math.min(1, f / 8);
+        idx.forEach((i, k) => {
+          const p = frames[f][k]; const d = this.dice[i];
+          d.x = start[k].x + (p.x - start[k].x) * blend;
+          d.y = start[k].y + (p.y - start[k].y) * blend;
+          d.z = p.z; d.q = p.q;
+        });
+        while (nextHit < hits.length && hits[nextHit].t <= t) this.onHit(hits[nextHit++].strength);
+        this.draw();
+        if (f < frames.length - 1) this.anim = requestAnimationFrame(frame);
+        else { settle(); this.busy = false; resolve(); }
+      };
+      this.anim = requestAnimationFrame(frame);
+    });
+  }
+}

@@ -1,306 +1,424 @@
-// Starter UI. Deliberately simple: one render() that rebuilds the screen from state.
-// All game rules live in src/engine — this file only draws and handles taps.
+// The screens. All game rules live in src/engine: this file only draws and handles taps.
+//
+// Screens: home (setup), resume, game. On top of the game: pass-the-device, menu sheet,
+// scorecard sheet and game over. The dice table (dice3d.js) stays put while the rest of the
+// game screen redraws around it, so the dice can keep rolling.
 
-import { createGame, rollDice, toggleHold, options, scoreCategory, standings, hasRolled, MAX_PLAYERS } from '../engine/game.js';
-import { categoriesFor, totals, LABELS, COLORS, celebrations } from '../engine/scoring.js';
-import { playRoll, playScore, playFanfare, setMuted, isMuted } from './sound.js';
+import { createGame, rollDice, toggleHold, options, scoreCategory, standings, hasRolled, MAX_PLAYERS, ROLLS_PER_TURN } from '../engine/game.js';
+import { categoriesFor, totals, LABELS, celebrations, POINTS } from '../engine/scoring.js';
+import { playScore, playFanfare, playHit, playTap, setMuted, isMuted } from './sound.js';
+import { DiceTable } from './dice3d.js';
 
-const SAVE_KEY = 'passandroll.game.v1';
-const SETUP_KEY = 'passandroll.setup.v1';
+const SAVE_KEY = 'passandroll.game.v2';
+const OLD_SAVE_KEY = 'passandroll.game.v1';
+const SETUP_KEY = 'passandroll.setup.v2';
+const OLD_SETUP_KEY = 'passandroll.setup.v1';
 const SETTINGS_KEY = 'passandroll.settings.v1';
-let offlineReady = false;
+
 const app = document.getElementById('app');
+const layer = document.getElementById('layer');
 
 // ---------- persistence (works offline; wrapped because storage can be unavailable) ----------
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const save = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
 
-// ---------- app state ----------
-let game = load(SAVE_KEY);
-if (game && game.over) game = null;
+const EMOJIS = ['🦊', '🐻', '🐼', '🐸', '🦁', '🐯', '🐨', '🐵', '🦄', '🐙', '🐧', '🐢', '🐝', '🦖'];
+const SEAT_COLORS = ['var(--seat-0)', 'var(--seat-1)', 'var(--seat-2)', 'var(--seat-3)'];
+
 const settings = load(SETTINGS_KEY) || { muted: false };
 setMuted(settings.muted);
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-let setup = load(SETUP_KEY) || { mode: 'classic', names: ['Player 1', 'Player 2'] };
-const freshUi = (screen) => ({ screen, pending: null, passing: false, menu: false, confirmQuit: false, rolling: false, undo: null });
+const buzz = (pattern) => { try { navigator.vibrate?.(pattern); } catch { /* ignore */ } };
+
+function loadSetup() {
+  const s = load(SETUP_KEY);
+  if (s?.players?.length) return s;
+  const old = load(OLD_SETUP_KEY);
+  const names = old?.names?.length ? old.names : ['Player 1', 'Player 2'];
+  return { mode: old?.mode || 'classic', players: names.map((name, i) => ({ name, emoji: EMOJIS[i] })) };
+}
+let setup = loadSetup();
+
+function loadGame() {
+  const s = load(SAVE_KEY);
+  if (s?.game && !s.game.over) return s;
+  const old = load(OLD_SAVE_KEY);
+  if (old?.players && !old.over) return { game: old, seats: old.players.map((_, i) => ({ emoji: EMOJIS[i] })) };
+  return null;
+}
+const saved = loadGame();
+let game = saved?.game ?? null;
+let seats = saved?.seats ?? [];
+
+const freshUi = (screen) => ({
+  screen, pending: null, overlay: null, confirmQuit: false, rolling: false, undo: null, stamp: null,
+});
 let ui = freshUi(game ? 'resume' : 'setup');
+let offlineReady = false;
+let table = null; // the DiceTable while the game screen is showing
+let toy = null; // the home screen's toy dice
 
 function setGame(next) {
   game = next;
-  save(SAVE_KEY, game && !game.over ? game : null);
+  save(SAVE_KEY, game && !game.over ? { game, seats } : null);
+  if (!game || game.over) save(OLD_SAVE_KEY, null);
 }
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const modeName = (m) => (m === 'rainbow' ? 'Rainbow' : 'Classic');
+const seatColor = (i) => SEAT_COLORS[i % SEAT_COLORS.length];
+const avatar = (i, cls = '') => `<span class="avatar ${cls}" style="--seat:${seatColor(i)}">${seats[i]?.emoji ?? EMOJIS[i]}</span>`;
 
-// ---------- dice ----------
+// Little flat die faces for the scorecard's upper boxes.
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const miniDie = (v, cls = '') => `<span class="mini-die ${cls}" aria-hidden="true">${Array.from({ length: 9 }, (_, k) =>
+  `<i${PIPS[v].includes(k) ? '' : ' class="off"'}></i>`).join('')}</span>`;
 
-function dieHTML(d, i) {
-  if (d.value == null) return `<div class="die blank" aria-hidden="true"></div>`;
-  // Cells 1 and 7 (top and bottom middle) never hold a pip, so colored dice show their shape in cell 1.
-  const pips = Array.from({ length: 9 }, (_, k) =>
-    (k === 1 && d.color ? `<span class="mark ${d.color}"></span>`
-      : `<span class="pip" style="visibility:${PIPS[d.value].includes(k) ? 'visible' : 'hidden'}"></span>`)).join('');
-  const label = `${d.value}${d.color ? ' ' + d.color : ''}${d.held ? ', held' : ''}`;
-  const cls = ['die', d.color || '', d.held ? 'held' : '', ui.rolling && !d.held ? 'rolling' : ''].join(' ');
-  return `<button class="${cls}" data-action="hold" data-i="${i}" aria-label="Die ${i + 1}: ${label}">${pips}</button>`;
+// ================================================================== home
+function setupScreen() {
+  return `
+    <div class="home">
+      <header class="hero">
+        <div class="toy" id="toy" aria-label="Tap the dice to toss them"></div>
+        <h1 class="wordmark"><span>Pass</span> <em>&amp;</em> <span>Roll</span></h1>
+        <p class="tagline">Five dice. One device. The whole family.</p>
+      </header>
+      <div id="setup-body">${setupBody()}</div>
+    </div>`;
 }
 
-// ---------- screens ----------
-function setupScreen() {
-  const modeBtn = (m, title, sub) =>
-    `<button data-action="mode" data-mode="${m}" aria-pressed="${setup.mode === m}"><strong>${title}</strong><small>${sub}</small></button>`;
-  const rows = setup.names.map((n, i) => `
-    <div class="player-row">
-      <input data-i="${i}" value="${esc(n)}" maxlength="14" aria-label="Player ${i + 1} name">
-      ${setup.names.length > 1 ? `<button class="icon-btn" data-action="remove" data-i="${i}" aria-label="Remove player ${i + 1}">−</button>` : ''}
+function setupBody() {
+  const modeCard = (m, title, sub, art) => `
+    <button class="mode-card ${m}" data-action="mode" data-mode="${m}" aria-pressed="${setup.mode === m}">
+      <span class="mode-art" aria-hidden="true">${art}</span>
+      <span class="mode-text"><strong>${title}</strong><small>${sub}</small></span>
+      <span class="check" aria-hidden="true">✓</span>
+    </button>`;
+  const rows = setup.players.map((p, i) => `
+    <div class="player-row" style="--seat:${seatColor(i)}">
+      <button class="avatar big-tap" data-action="emoji" data-i="${i}" aria-label="Change ${esc(p.name)}'s animal">${p.emoji}</button>
+      <input data-i="${i}" value="${esc(p.name)}" maxlength="14" aria-label="Player ${i + 1} name" autocomplete="off" enterkeyhint="done">
+      ${setup.players.length > 1 ? `<button class="icon-btn" data-action="remove" data-i="${i}" aria-label="Remove ${esc(p.name)}">✕</button>` : ''}
     </div>`).join('');
   return `
-    <h1 class="title">Pass &amp; Roll</h1>
-    <p class="subtitle">Five dice. One device. The whole family.</p>
-    <section class="card">
-      <h2>Game</h2>
-      <div class="segmented">
-        ${modeBtn('classic', 'Classic', '13 rounds')}
-        ${modeBtn('rainbow', 'Rainbow', '17 rounds · colored dice')}
-      </div>
-    </section>
-    <section class="card">
-      <h2>Players</h2>
-      ${rows}
-      ${setup.names.length < MAX_PLAYERS ? `<button class="link-btn" data-action="add">+ Add player</button>` : ''}
-    </section>
-    <div class="stack" style="margin-top:16px">
-      <button class="primary" data-action="start">Start game</button>
-    </div>
-    ${offlineReady ? '<p class="offline-note">✓ Ready to play without internet</p>' : ''}`;
+      <section class="panel">
+        <h2>Pick a game</h2>
+        <div class="modes">
+          ${modeCard('classic', 'Classic', '13 rounds', `${miniDie(5, 'ivory')}${miniDie(3, 'ivory')}`)}
+          ${modeCard('rainbow', 'Rainbow', '17 rounds · colored dice', `${miniDie(4, 'red')}${miniDie(6, 'green')}${miniDie(2, 'blue')}`)}
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Who's playing?</h2>
+        ${rows}
+        ${setup.players.length < MAX_PLAYERS ? `<button class="add-player" data-action="add"><span>＋</span> Add a player</button>` : ''}
+      </section>
+
+      <button class="cta" data-action="start">Let's roll! <span aria-hidden="true">🎲</span></button>
+      ${offlineReady ? '<p class="offline-note">✓ Ready to play without internet</p>' : ''}`;
 }
 
 function resumeScreen() {
+  const cur = game.current;
   return `
-    <h1 class="title">Pass &amp; Roll</h1>
-    <p class="subtitle">You have a game in progress.</p>
-    <section class="card">
-      <h2>${game.mode === 'rainbow' ? 'Rainbow' : 'Classic'} · Round ${game.round} of ${game.rounds}</h2>
-      <p style="margin:0;color:var(--muted)">${game.players.map((p) => esc(p.name)).join(', ')}</p>
-    </section>
-    <div class="stack" style="margin-top:16px">
-      <button class="primary" data-action="resume">Keep playing</button>
-      <button class="secondary" data-action="newsetup">New game</button>
+    <div class="home">
+      <header class="hero small">
+        <h1 class="wordmark"><span>Pass</span> <em>&amp;</em> <span>Roll</span></h1>
+        <p class="tagline">Welcome back! Your game is right where you left it.</p>
+      </header>
+      <section class="panel resume">
+        <h2>${modeName(game.mode)} · Round ${game.round} of ${game.rounds}</h2>
+        <ul class="resume-list">
+          ${game.players.map((p, i) => `
+            <li class="${i === cur ? 'up' : ''}">${avatar(i)}<span>${esc(p.name)}</span>
+            <b>${totals(p, game.mode).grandTotal}</b>${i === cur ? '<small>up next</small>' : ''}</li>`).join('')}
+        </ul>
+      </section>
+      <button class="cta" data-action="resume">Keep playing</button>
+      <button class="ghost" data-action="newsetup">Start a new game</button>
     </div>`;
 }
 
-function scorecardHTML() {
-  const { upper, lower } = categoriesFor(game.mode);
-  const opts = options(game);
-  const cur = game.current;
-  const head = game.players.map((p, i) => `<th class="${i === cur ? 'current' : ''}">${esc(p.name)}</th>`).join('');
-
-  const row = (cat) => {
-    const swatch = cat.endsWith('Flush') ? `<span class="swatch mark ${cat.replace('Flush', '')}"></span>` : '';
-    const cells = game.players.map((p, i) => {
-      const v = p.scores[cat];
-      if (i === cur && v == null && cat in opts) {
-        const pts = opts[cat];
-        const cls = ['option', pts === 0 ? 'zero' : '', ui.pending === cat ? 'confirm' : ''].join(' ');
-        const label = ui.pending === cat ? `✓ ${pts}` : pts;
-        return `<td class="current"><button class="${cls}" data-action="score" data-cat="${cat}" aria-label="Score ${pts} in ${LABELS[cat]}">${label}</button></td>`;
-      }
-      return `<td class="${i === cur ? 'current' : ''}">${v ?? ''}</td>`;
-    }).join('');
-    return `<tr><td>${swatch}${LABELS[cat]}</td>${cells}</tr>`;
-  };
-  const totalRow = (label, key, cls) =>
-    `<tr class="${cls}"><td>${label}</td>${game.players.map((p, i) =>
-      `<td class="${i === cur ? 'current' : ''}">${totals(p, game.mode)[key]}</td>`).join('')}</tr>`;
-  const span = game.players.length + 1;
-  // Upper bonus row: shows how many points each player still needs.
-  const bonusRow = `<tr class="sub"><td>Bonus <small>(63+)</small></td>${game.players.map((p, i) => {
-    const t = totals(p, game.mode);
-    const done = upper.every((c) => p.scores[c] != null);
-    const cell = t.upperBonus || done ? t.upperBonus : `<small class="togo">${t.upperSum} / 63</small>`;
-    return `<td class="${i === cur ? 'current' : ''}">${cell}</td>`;
-  }).join('')}</tr>`;
-
+// ================================================================== game
+function gameSkeleton() {
   return `
-    <table class="scorecard">
-      <thead><tr><th></th>${head}</tr></thead>
-      <tbody>
-        <tr class="section"><td colspan="${span}">Upper</td></tr>
-        ${upper.map(row).join('')}
-        ${bonusRow}
-        <tr class="section"><td colspan="${span}">Lower</td></tr>
-        ${lower.map(row).join('')}
-        ${totalRow('5-of-a-kind bonus', 'fiveKindBonus', 'sub')}
-        ${totalRow('Total', 'grandTotal', 'grand')}
-      </tbody>
-    </table>`;
+    <div class="game">
+      <header class="g-top">
+        <div class="chips" id="chips"></div>
+        <button class="round-btn" data-action="menu" aria-label="Menu"><span></span><span></span><span></span></button>
+      </header>
+      <div class="turn-line" id="turn-line"></div>
+      <div class="table-hint" id="hint"></div>
+      <div class="table-wrap"><div id="table"></div></div>
+      <div class="controls" id="controls"></div>
+      <section class="sheet-card" id="tiles"></section>
+    </div>`;
 }
 
-function gameScreen() {
-  const player = game.players[game.current];
+function chipsHTML() {
+  return game.players.map((p, i) => `
+    <button class="chip ${i === game.current ? 'current' : ''}" style="--seat:${seatColor(i)}" data-action="scores"
+      aria-label="${esc(p.name)}: ${totals(p, game.mode).grandTotal} points${i === game.current ? ', playing now' : ''}. Show scorecards">
+      ${avatar(i)}<span class="chip-name">${esc(p.name)}</span><b>${totals(p, game.mode).grandTotal}</b>
+    </button>`).join('');
+}
+
+function turnLineHTML() {
+  const p = game.players[game.current];
+  return `<b>${esc(p.name)}</b>'s turn <span class="dot">·</span> ${modeName(game.mode)} <span class="dot">·</span> Round ${game.round}/${game.rounds}`;
+}
+
+function hintText() {
+  if (ui.rolling) return '';
+  if (!hasRolled(game)) return game.players.length > 1 ? 'Give them a roll!' : 'Tap Roll to start your turn';
+  if (ui.pending) return 'Tap the box again, or the button, to score it';
+  if (game.rollsLeft > 0) return 'Tap dice to hold them, or pick a box';
+  return 'Pick a box to score';
+}
+
+function controlsHTML() {
   const rolled = hasRolled(game);
-  let hint = 'Tap Roll to start your turn';
-  if (ui.pending) hint = `Tap ✓ again to score ${LABELS[ui.pending]}`;
-  else if (rolled && game.rollsLeft > 0) hint = 'Tap dice to hold them, or pick a score';
-  else if (rolled) hint = 'Pick a box to score';
-
-  const rollLabel = game.rollsLeft === 3 ? 'Roll' : game.rollsLeft > 0 ? `Roll again (${game.rollsLeft} left)` : 'No rolls left';
+  const dots = Array.from({ length: ROLLS_PER_TURN }, (_, i) =>
+    `<i class="${i < game.rollsLeft ? 'on' : ''}"></i>`).join('');
+  if (ui.pending) {
+    const pts = options(game)[ui.pending];
+    return `
+      <button class="cta score-cta" data-action="confirm">Score ${pts} in ${LABELS[ui.pending]}</button>
+      <button class="round-btn cancel" data-action="cancel" aria-label="Cancel">✕</button>`;
+  }
+  const label = !rolled ? 'Roll' : game.rollsLeft > 0 ? 'Roll again' : 'No rolls left';
   return `
-    <div class="topbar">
-      <div><div class="turn">${esc(player.name)}'s turn</div><small>${game.mode === 'rainbow' ? 'Rainbow' : 'Classic'} · Round ${game.round} of ${game.rounds}</small></div>
-      <div class="topbar-actions">
-        ${ui.undo && !ui.passing ? `<button data-action="undo">↶ Undo</button>` : ''}
-        <button data-action="menu">Menu</button>
-      </div>
-    </div>
-    <div class="play">
-      <div class="tray">${game.dice.map(dieHTML).join('')}</div>
-      <p class="hint">${hint}</p>
-      <button class="primary" data-action="roll" ${game.rollsLeft === 0 ? 'disabled' : ''}>${rollLabel}</button>
-    </div>
-    <section class="card scorecard-card">${scorecardHTML()}</section>
-    ${ui.passing ? passOverlay() : ''}
-    ${ui.menu ? menuOverlay() : ''}`;
+    <button class="cta roll-cta" data-action="roll" ${game.rollsLeft === 0 || ui.rolling ? 'disabled' : ''}>
+      <span>${label}</span><span class="rolls" aria-label="${game.rollsLeft} rolls left">${dots}</span>
+    </button>
+    ${ui.undo ? `<button class="round-btn" data-action="undo" aria-label="Undo the last score">↶</button>` : ''}`;
 }
 
-const passOverlay = () => `
-  <div class="overlay" data-action="unpass">
-    <div class="card stack"><div>Pass the device to</div><div class="big">${esc(game.players[game.current].name)}</div>
-    <button class="primary" data-action="unpass">I'm ready</button>
-    ${ui.undo ? `<button class="link-btn" data-action="undo">↶ Oops, undo ${esc(ui.undo.players[ui.undo.current].name)}'s last score</button>` : ''}</div>
-  </div>`;
+function tilesHTML() {
+  const { upper, lower } = categoriesFor(game.mode);
+  const player = game.players[game.current];
+  const opts = ui.rolling ? {} : options(game);
+  const t = totals(player, game.mode);
 
-const menuOverlay = () => (ui.confirmQuit ? `
-  <div class="overlay">
-    <div class="card stack">
-      <div class="big">End this game?</div>
-      <p>The scores will be lost.</p>
-      <button class="primary" data-action="closemenu">Keep playing</button>
-      <button class="danger" data-action="quit">Yes, end the game</button>
-    </div>
-  </div>` : `
-  <div class="overlay">
-    <div class="card stack">
-      <div class="big">Paused</div>
-      <button class="primary" data-action="closemenu">Back to game</button>
-      <button class="secondary-dark" data-action="mute" aria-pressed="${!isMuted()}">${isMuted() ? '🔇 Sound is off' : '🔊 Sound is on'}</button>
-      <button class="link-btn" data-action="askquit">End this game</button>
-    </div>
-  </div>`);
+  const tile = (cat, inner, extra = '') => {
+    const v = player.scores[cat];
+    const can = cat in opts;
+    const state = v != null ? 'filled' : can ? (opts[cat] === 0 ? 'zero' : 'open') : 'empty';
+    const shown = v != null ? v : can ? opts[cat] : '';
+    const sel = ui.pending === cat ? ' selected' : '';
+    const stamp = ui.stamp === cat ? ' stamped' : '';
+    const aria = v != null ? `${LABELS[cat]}: scored ${v}` : can ? `Score ${opts[cat]} in ${LABELS[cat]}` : `${LABELS[cat]}: empty`;
+    return `<button class="tile ${state}${sel}${stamp} ${extra}" data-action="tile" data-cat="${cat}" aria-label="${aria}" ${can ? '' : 'aria-disabled="true"'}>
+      ${inner}<b class="val">${shown}</b></button>`;
+  };
+  const upperTiles = upper.map((c, i) => tile(c, miniDie(i + 1, 'ivory'), 'up')).join('');
+  const lowerTiles = lower.map((c) => {
+    const flush = c.endsWith('Flush') ? `<span class="swatch mark ${c.replace('Flush', '')}"></span>` : '';
+    const chf = c === 'colorFullHouse' ? '<span class="tri"><span class="swatch mark red"></span><span class="swatch mark green"></span></span>' : '';
+    return tile(c, `<span class="lbl">${flush}${chf}${LABELS[c]}</span>`, 'low');
+  }).join('');
+  const pct = Math.min(100, Math.round((t.upperSum / POINTS.upperBonusThreshold) * 100));
+  const upperDone = upper.every((c) => player.scores[c] != null);
+  const bonusText = t.upperBonus ? `Bonus earned! +${POINTS.upperBonus}`
+    : upperDone ? 'No bonus this time' : `${t.upperSum} / ${POINTS.upperBonusThreshold} for +${POINTS.upperBonus} bonus`;
+  return `
+    <div class="upper-grid">${upperTiles}</div>
+    <div class="bonus ${t.upperBonus ? 'got' : ''}"><div class="bar"><i style="width:${pct}%"></i></div><span>${bonusText}</span></div>
+    <div class="lower-grid">${lowerTiles}</div>
+    <div class="sheet-total">
+      ${t.fiveKindBonus ? `<span>5-of-a-kind bonus <b>+${t.fiveKindBonus}</b></span>` : '<span></span>'}
+      <span>Total <b class="grand">${t.grandTotal}</b></span>
+    </div>`;
+}
 
-function overScreen() {
+function updateGame() {
+  const chips = document.getElementById('chips');
+  chips.innerHTML = chipsHTML();
+  chips.classList.toggle('many', game.players.length > 2);
+  document.getElementById('turn-line').innerHTML = turnLineHTML();
+  document.getElementById('hint').textContent = hintText();
+  document.getElementById('controls').innerHTML = controlsHTML();
+  document.getElementById('tiles').innerHTML = tilesHTML();
+  document.querySelector('.game').style.setProperty('--seat', seatColor(game.current));
+  document.querySelector('.chip.current')?.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+}
+
+// ================================================================== overlays
+function passOverlay() {
+  const i = game.current;
+  const p = game.players[i];
+  return `
+    <div class="pass" style="--seat:${seatColor(i)}" data-action="unpass">
+      <div class="pass-inner">
+        <p class="pass-kicker">Round ${game.round} of ${game.rounds}</p>
+        ${avatar(i, 'huge bounce')}
+        <p class="pass-to">Pass to</p>
+        <h2 class="pass-name">${esc(p.name)}</h2>
+        <p class="pass-score">${totals(p, game.mode).grandTotal} points so far</p>
+        <button class="cta light" data-action="unpass">I've got it!</button>
+        ${ui.undo ? `<button class="ghost light" data-action="undo">↶ Oops, undo ${esc(ui.undo.players[ui.undo.current].name)}'s last score</button>` : ''}
+      </div>
+    </div>`;
+}
+
+function menuOverlay() {
+  if (ui.confirmQuit) {
+    return `
+      <div class="scrim" data-action="closemenu"></div>
+      <div class="sheet" role="dialog" aria-label="End this game?">
+        <div class="grabber"></div>
+        <h2>End this game?</h2>
+        <p class="muted">Everyone's scores will be lost.</p>
+        <button class="cta" data-action="closemenu">Keep playing</button>
+        <button class="danger" data-action="quit">Yes, end the game</button>
+      </div>`;
+  }
+  return `
+    <div class="scrim" data-action="closemenu"></div>
+    <div class="sheet" role="dialog" aria-label="Menu">
+      <div class="grabber"></div>
+      <h2>Paused</h2>
+      <button class="row-btn" data-action="mute" role="switch" aria-checked="${!isMuted()}">
+        <span>${isMuted() ? '🔇' : '🔊'} Sound</span><span class="switch ${isMuted() ? '' : 'on'}"><i></i></span>
+      </button>
+      <button class="row-btn" data-action="scores"><span>📋 Everyone's scorecards</span><span class="chev">›</span></button>
+      <details class="rules">
+        <summary class="row-btn"><span>📖 How to play</span><span class="chev">›</span></summary>
+        <div class="rules-body">
+          <p>Roll five dice up to three times. Tap dice to hold them between rolls.</p>
+          <p>Then fill one box on your scorecard, even if it scores 0. Most points after every box is filled wins.</p>
+          <p><b>Top boxes</b> add up one number. Get 63 or more there for a +35 bonus.</p>
+          <p><b>3 / 4 of a Kind</b> and <b>Chance</b> add up all five dice. <b>Full House</b> (3 + 2) is 25, <b>Small Straight</b> (4 in a row) is 30, <b>Large Straight</b> (5 in a row) is 40, and <b>5 of a Kind</b> is 50. Another 5 of a Kind later is +100.</p>
+          ${game.mode === 'rainbow' ? '<p><b>Rainbow:</b> all five dice the same color is a Flush (35). Three of one color and two of another is a Color Full House (15).</p>' : ''}
+        </div>
+      </details>
+      <button class="cta" data-action="closemenu">Back to the game</button>
+      <button class="text-btn" data-action="askquit">End this game</button>
+    </div>`;
+}
+
+function scoresOverlay() {
+  const { upper, lower } = categoriesFor(game.mode);
+  const head = game.players.map((p, i) => `<th>${avatar(i, 'small')}<span>${esc(p.name)}</span></th>`).join('');
+  const row = (cat) => `<tr><td>${LABELS[cat]}</td>${game.players.map((p) => `<td>${p.scores[cat] ?? ''}</td>`).join('')}</tr>`;
+  const tot = (label, key, cls = '') => `<tr class="${cls}"><td>${label}</td>${game.players.map((p) => `<td>${totals(p, game.mode)[key]}</td>`).join('')}</tr>`;
+  return `
+    <div class="scrim" data-action="closescores"></div>
+    <div class="sheet tall" role="dialog" aria-label="Scorecards">
+      <div class="grabber"></div>
+      <h2>Scorecards</h2>
+      <div class="table-scroll">
+        <table class="scorecard">
+          <thead><tr><th></th>${head}</tr></thead>
+          <tbody>
+            ${upper.map(row).join('')}
+            ${tot('Bonus', 'upperBonus', 'sub')}
+            ${lower.map(row).join('')}
+            ${tot('5-of-a-kind bonus', 'fiveKindBonus', 'sub')}
+            ${tot('Total', 'grandTotal', 'grand')}
+          </tbody>
+        </table>
+      </div>
+      <button class="cta" data-action="closescores">Done</button>
+    </div>`;
+}
+
+function overOverlay() {
   const st = standings(game);
   const top = st[0].total;
-  const winners = st.filter((s) => s.total === top).map((s) => esc(s.name));
+  const winners = st.filter((s) => s.total === top);
+  const solo = game.players.length === 1;
+  const medal = ['🥇', '🥈', '🥉', '🎈'];
+  let place = 0;
+  const rows = st.map((s, k) => {
+    if (k > 0 && s.total < st[k - 1].total) place = k;
+    return `<li style="--seat:${seatColor(s.index)};--delay:${0.25 + k * 0.15}s">
+      <span class="medal">${medal[place]}</span>${avatar(s.index)}<span class="nm">${esc(s.name)}</span>
+      <b class="count" data-to="${s.total}">0</b></li>`;
+  }).join('');
+  const title = solo ? 'Final score' : winners.length > 1 ? 'It\'s a tie!' : `${esc(winners[0].name)} wins!`;
   return `
-    <div class="overlay">
-      <div class="card">
-        <div>${game.players.length === 1 ? 'Final score' : winners.length > 1 ? 'It’s a tie!' : 'Winner'}</div>
-        <div class="big">${game.players.length === 1 ? top : winners.join(' & ')}</div>
-        <ol class="standings">${st.map((s) => `<li><span>${esc(s.name)}</span><span>${s.total}</span></li>`).join('')}</ol>
-        <div class="stack">
-          <button class="primary" data-action="rematch">Play again</button>
-          ${ui.undo ? `<button class="link-btn" data-action="undo">↶ Undo the last score</button>` : ''}
-          <button class="link-btn" data-action="newsetup">Change players or mode</button>
-        </div>
+    <div class="over" style="--seat:${seatColor(winners[0].index)}">
+      <div class="over-card">
+        <div class="trophy" aria-hidden="true">${solo ? '🎯' : '🏆'}</div>
+        <h2>${title}</h2>
+        ${solo ? `<p class="solo-score count" data-to="${top}">0</p>` : `<ol class="podium">${rows}</ol>`}
+        <button class="cta" data-action="rematch">Play again</button>
+        <button class="ghost dark" data-action="newsetup">Change players or game</button>
+        ${ui.undo ? `<button class="text-btn" data-action="undo">↶ Undo the last score</button>` : ''}
       </div>
     </div>`;
 }
 
-function render() {
-  if (ui.screen === 'setup') app.innerHTML = setupScreen();
-  else if (ui.screen === 'resume') app.innerHTML = resumeScreen();
-  else app.innerHTML = gameScreen() + (game.over ? overScreen() : '');
-}
-
-// ---------- actions ----------
-function startGame(mode, names) {
-  setGame(createGame({ mode, playerNames: names }));
-  ui = freshUi('game');
-}
-
-const actions = {
-  mode: (el) => { setup.mode = el.dataset.mode; },
-  add: () => { if (setup.names.length < MAX_PLAYERS) setup.names.push(`Player ${setup.names.length + 1}`); },
-  remove: (el) => { setup.names.splice(Number(el.dataset.i), 1); },
-  start: () => {
-    const names = setup.names.map((n, i) => n.trim() || `Player ${i + 1}`);
-    setup.names = names;
-    save(SETUP_KEY, setup);
-    startGame(setup.mode, names);
-  },
-  resume: () => { ui.screen = 'game'; },
-  newsetup: () => { setGame(null); ui = freshUi('setup'); },
-  rematch: () => startGame(game.mode, game.players.map((p) => p.name)),
-  roll: () => {
-    if (game.rollsLeft === 0) return;
-    setGame(rollDice(game));
-    ui.pending = null;
-    ui.undo = null; // once the next roll is seen, the last score is locked in
-    playRoll(game.dice.filter((d) => !d.held).length);
-    navigator.vibrate?.(25);
-    if (reducedMotion()) { afterRoll(); return; }
-    ui.rolling = true;
-    tumble();
-  },
-  hold: (el) => { setGame(toggleHold(game, Number(el.dataset.i))); ui.pending = null; },
-  score: (el) => {
-    const cat = el.dataset.cat;
-    if (ui.pending !== cat) { ui.pending = cat; return; }
-    ui.undo = game; // states are never mutated, so the old one is a perfect snapshot
-    setGame(scoreCategory(game, cat));
-    playScore();
-    ui.pending = null;
-    ui.passing = !game.over && game.players.length > 1;
-  },
-  undo: () => {
-    if (!ui.undo) return;
-    setGame(ui.undo);
-    ui = { ...ui, undo: null, pending: null, passing: false };
-  },
-  unpass: () => { ui.passing = false; },
-  menu: () => { ui.menu = true; ui.confirmQuit = false; },
-  askquit: () => { ui.confirmQuit = true; },
-  mute: () => { settings.muted = !settings.muted; setMuted(settings.muted); save(SETTINGS_KEY, settings); },
-  closemenu: () => { ui.menu = false; ui.confirmQuit = false; },
-  quit: () => { setGame(null); ui = freshUi('setup'); },
-};
-
-// ---------- roll animation and celebrations ----------
-// While the dice tumble, their faces flicker through random values (UI only: the real
-// result is already decided by the engine), then settle on the rolled values.
-function showFace(el, value, color) {
-  el.querySelectorAll('.pip').forEach((pip, k) => {
-    const cell = k < 1 ? k : k + (el.querySelector('.mark') ? 1 : 0);
-    pip.style.visibility = PIPS[value].includes(cell) ? 'visible' : 'hidden';
-  });
-  if (color) {
-    el.classList.remove(...COLORS); el.classList.add(color);
-    const mark = el.querySelector('.mark');
-    if (mark) { mark.classList.remove(...COLORS); mark.classList.add(color); }
+function updateLayer() {
+  let html = '';
+  if (ui.screen === 'game' && game) {
+    if (game.over) html = overOverlay();
+    else if (ui.overlay === 'pass') html = passOverlay();
+    else if (ui.overlay === 'menu') html = menuOverlay();
+    else if (ui.overlay === 'scores') html = scoresOverlay();
   }
+  const key = html ? `${ui.overlay}|${game?.over}|${ui.confirmQuit}` : '';
+  layer.innerHTML = html;
+  layer.classList.toggle('open', !!html);
+  if (html && layer.dataset.key !== key) layer.querySelector('.sheet, .pass-inner, .over-card')?.classList.add('enter');
+  layer.dataset.key = key;
+  if (game?.over) countUp();
 }
 
-function tumble() {
-  let ticks = 0;
-  const timer = setInterval(() => {
-    ticks += 1;
-    if (ticks > 6) {
-      clearInterval(timer);
-      ui.rolling = false;
-      render();
-      afterRoll();
-      return;
+function countUp() {
+  layer.querySelectorAll('.count').forEach((el) => {
+    const to = Number(el.dataset.to);
+    if (reducedMotion()) { el.textContent = to; return; }
+    const t0 = performance.now();
+    const step = (now) => {
+      const p = Math.min(1, (now - t0) / 1100);
+      el.textContent = Math.round(to * (1 - (1 - p) ** 3));
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+// ================================================================== drawing
+let shownScreen = null;
+function render() {
+  if (ui.screen !== shownScreen) {
+    table?.destroy(); table = null;
+    toy?.destroy(); toy = null;
+    shownScreen = ui.screen;
+    if (ui.screen === 'game') {
+      app.innerHTML = gameSkeleton();
+      table = new DiceTable(document.getElementById('table'), {
+        onTap: (i) => act('hold', i),
+        onHit: (s) => { playHit(s); if (s > 0.5) buzz(8); },
+      });
+      table.sync(game.dice.map((d, i) => ({ ...d, value: d.value ?? (i % 6) + 1 })), { waiting: !hasRolled(game) });
     }
-    document.querySelectorAll('.tray .die').forEach((el, i) => {
-      if (game.dice[i].held) return;
-      const color = game.mode === 'rainbow' ? COLORS[Math.floor(Math.random() * COLORS.length)] : null;
-      showFace(el, 1 + Math.floor(Math.random() * 6), color);
-    });
-  }, 75);
+  }
+  if (ui.screen === 'setup') {
+    // Keep the toy dice when only the options below them change.
+    const body = document.getElementById('setup-body');
+    if (body && toy) body.innerHTML = setupBody();
+    else { app.innerHTML = setupScreen(); mountToy(); }
+  }
+  else if (ui.screen === 'resume') app.innerHTML = resumeScreen();
+  else updateGame();
+  updateLayer();
 }
 
+function mountToy() {
+  const el = document.getElementById('toy');
+  if (!el) return;
+  toy = new DiceTable(el, { count: 3, rail: false, compact: true, onHit: (s) => playHit(s * 0.7) });
+  const faces = () => [0, 1, 2].map(() => ({ value: 1 + Math.floor(Math.random() * 6), color: null, held: false }));
+  toy.sync([{ value: 5 }, { value: 3 }, { value: 6 }].map((d) => ({ ...d, color: null, held: false })));
+  toy.onTap = () => toy.roll(faces());
+  if (!reducedMotion()) setTimeout(() => toy?.roll(faces()), 450);
+}
+
+// ================================================================== celebrations
 const CELEBRATION_TEXT = { fiveKind: '5 of a Kind!', flush: 'Flush!' };
 
 function afterRoll() {
@@ -309,43 +427,170 @@ function afterRoll() {
   const color = found.includes('flush') ? game.dice[0].color : null;
   const lines = found.map((f) => (f === 'flush' ? `${color[0].toUpperCase()}${color.slice(1)} Flush!` : CELEBRATION_TEXT[f]));
   playFanfare();
-  navigator.vibrate?.([40, 60, 40, 60, 120]);
+  buzz([40, 60, 40, 60, 120]);
   celebrate(lines, color);
 }
 
-// Drawn outside #app so re-rendering the game doesn't interrupt it. Taps pass straight through.
-function celebrate(lines, color) {
+// Drawn outside #app so redrawing the game doesn't interrupt it. Taps pass straight through.
+function celebrate(lines, color, ms = 2600) {
   document.querySelector('.celebration')?.remove();
   const el = document.createElement('div');
   el.className = `celebration${color ? ' ' + color : ''}`;
   el.setAttribute('role', 'status');
-  const confetti = reducedMotion() ? '' : Array.from({ length: 36 }, (_, i) =>
-    `<i style="--x:${Math.random() * 100}vw;--d:${(Math.random() * 0.6).toFixed(2)}s;--r:${Math.floor(Math.random() * 720 - 360)}deg;--c:var(--${['accent', 'red', 'green', 'blue'][i % 4]})"></i>`).join('');
-  el.innerHTML = `${confetti}<div class="banner">${lines.map(esc).join('<br>')}</div>`;
+  const confetti = reducedMotion() ? '' : Array.from({ length: 48 }, (_, i) =>
+    `<i style="--x:${Math.random() * 100}vw;--d:${(Math.random() * 0.7).toFixed(2)}s;--r:${Math.floor(Math.random() * 900 - 450)}deg;--c:var(--confetti-${i % 5});--w:${6 + Math.floor(Math.random() * 7)}px"></i>`).join('');
+  el.innerHTML = `${confetti}${lines.length ? `<div class="banner">${lines.map(esc).join('<br>')}</div>` : ''}`;
   document.body.append(el);
-  setTimeout(() => el.remove(), 2600);
+  setTimeout(() => el.remove(), ms);
 }
 
-app.addEventListener('click', (e) => {
+// ================================================================== actions
+function startGame(mode, players) {
+  seats = players.map((p) => ({ emoji: p.emoji }));
+  setGame(createGame({ mode, playerNames: players.map((p) => p.name) }));
+  ui = freshUi('game');
+  shownScreen = null;
+}
+
+const actions = {
+  mode: (el) => { setup.mode = el.dataset.mode; save(SETUP_KEY, setup); playTap(); },
+  emoji: (el) => {
+    const p = setup.players[Number(el.dataset.i)];
+    const used = new Set(setup.players.map((o) => o.emoji));
+    let k = EMOJIS.indexOf(p.emoji);
+    do { k = (k + 1) % EMOJIS.length; } while (used.has(EMOJIS[k]) && EMOJIS[k] !== p.emoji);
+    if (toy) toy.onTap(); // the toy dice join in
+    p.emoji = EMOJIS[k];
+    save(SETUP_KEY, setup);
+    playTap();
+  },
+  add: () => {
+    if (setup.players.length >= MAX_PLAYERS) return;
+    const used = new Set(setup.players.map((o) => o.emoji));
+    setup.players.push({ name: `Player ${setup.players.length + 1}`, emoji: EMOJIS.find((e) => !used.has(e)) });
+    save(SETUP_KEY, setup);
+  },
+  remove: (el) => { setup.players.splice(Number(el.dataset.i), 1); save(SETUP_KEY, setup); },
+  start: () => {
+    setup.players = setup.players.map((p, i) => ({ ...p, name: p.name.trim() || `Player ${i + 1}` }));
+    save(SETUP_KEY, setup);
+    startGame(setup.mode, setup.players);
+    ui.overlay = setup.players.length > 1 ? 'pass' : null;
+  },
+  resume: () => { ui.screen = 'game'; ui.overlay = game.players.length > 1 && !hasRolled(game) ? 'pass' : null; },
+  newsetup: () => { setGame(null); ui = freshUi('setup'); },
+  rematch: () => {
+    startGame(game.mode, game.players.map((p, i) => ({ name: p.name, emoji: seats[i]?.emoji ?? EMOJIS[i] })));
+    ui.overlay = game.players.length > 1 ? 'pass' : null;
+  },
+
+  roll: () => {
+    if (ui.rolling || game.rollsLeft === 0 || game.over) return;
+    setGame(rollDice(game));
+    ui.pending = null;
+    ui.undo = null; // once the next roll is seen, the last score is locked in
+    ui.rolling = true;
+    buzz(15);
+    table.roll(game.dice).then(() => {
+      ui.rolling = false;
+      render();
+      afterRoll();
+    });
+  },
+  hold: (i) => {
+    if (ui.rolling || !hasRolled(game) || game.rollsLeft === 0) return;
+    setGame(toggleHold(game, i));
+    ui.pending = null;
+    playTap();
+    buzz(10);
+    table.setHeld(i, game.dice[i].held);
+  },
+  tile: (el) => {
+    const cat = el.dataset.cat;
+    if (ui.rolling || !(cat in options(game))) return;
+    if (ui.pending === cat) { actions.confirm(); return; }
+    ui.pending = cat;
+    playTap();
+  },
+  cancel: () => { ui.pending = null; },
+  confirm: () => {
+    const cat = ui.pending;
+    if (!cat) return;
+    ui.undo = game; // states are never mutated, so the old one is a perfect snapshot
+    const scorer = game.current;
+    setGame(scoreCategory(game, cat));
+    ui.pending = null;
+    playScore();
+    buzz(20);
+    // Show the stamp on the scorer's card for a moment before handing over.
+    const next = game.current;
+    game = { ...game, current: scorer };
+    ui.stamp = cat;
+    render();
+    game = { ...game, current: next };
+    ui.stamp = null;
+    ui.rolling = true; // lock the controls during the hand-off
+    const multi = game.players.length > 1;
+    setTimeout(() => {
+      ui.rolling = false;
+      if (ui.screen !== 'game') return;
+      if (game.over) {
+        render();
+        if (!reducedMotion()) celebrate([], null, 4000);
+        playFanfare();
+        return;
+      }
+      table.gather();
+      ui.overlay = multi ? 'pass' : null;
+      render();
+    }, reducedMotion() ? 0 : 650);
+    return 'skip-render';
+  },
+  undo: () => {
+    if (!ui.undo) return;
+    setGame(ui.undo);
+    ui = { ...ui, undo: null, pending: null, overlay: null };
+    table.sync(game.dice);
+  },
+  unpass: () => { ui.overlay = null; },
+  menu: () => { ui.overlay = 'menu'; ui.confirmQuit = false; },
+  scores: () => { ui.overlay = 'scores'; },
+  closescores: () => { ui.overlay = null; },
+  askquit: () => { ui.confirmQuit = true; },
+  closemenu: () => { ui.overlay = null; ui.confirmQuit = false; },
+  mute: () => { settings.muted = !settings.muted; setMuted(settings.muted); save(SETTINGS_KEY, settings); playTap(); },
+  quit: () => { setGame(null); ui = freshUi('setup'); },
+};
+
+function act(name, arg) {
+  if (!actions[name]) return;
+  if (actions[name](arg) !== 'skip-render') render();
+}
+
+document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-action]');
-  if (!el || !actions[el.dataset.action]) return;
-  if (ui.rolling && ['roll', 'hold', 'score'].includes(el.dataset.action)) return;
-  actions[el.dataset.action](el);
-  render();
+  if (!el || !(app.contains(el) || layer.contains(el))) return;
+  act(el.dataset.action, el);
 });
 
 app.addEventListener('input', (e) => {
-  if (e.target.matches('.player-row input')) setup.names[Number(e.target.dataset.i)] = e.target.value;
+  if (e.target.matches('.player-row input')) {
+    setup.players[Number(e.target.dataset.i)].name = e.target.value;
+    save(SETUP_KEY, setup);
+  }
 });
 
 render();
 
 // Offline support: cache the app so it works on trains and planes.
-// Once the offline copy is saved, the setup screen says so.
+// Once the offline copy is saved, the home screen says so.
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
   navigator.serviceWorker.ready.then(() => {
     offlineReady = true;
-    if (ui.screen === 'setup') render();
+    if (ui.screen === 'setup') {
+      const home = document.getElementById('setup-body');
+      if (home && !home.querySelector('.offline-note')) home.insertAdjacentHTML('beforeend', '<p class="offline-note">✓ Ready to play without internet</p>');
+    }
   });
 }

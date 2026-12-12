@@ -14,7 +14,7 @@ Pick something, put your name next to it in a GitHub Issue, and build it with Cl
 - [x] App icon (192px and 512px PNG) for the home screen
 
 ## 🎲 Milestone 2: Feel
-- [x] Better dice roll animation (tumble, settle)
+- [x] Better dice roll animation: 3D dice with physics (bounce, tumble, collide, settle)
 - [ ] Shake-to-roll on phones (needs a motion-permission prompt on iPhone)
 - [x] Sounds: dice rattle, "5 of a kind!" fanfare (with a mute switch in the Menu)
 - [x] Celebration when someone rolls 5 of a kind or a flush
@@ -23,7 +23,7 @@ Pick something, put your name next to it in a GitHub Issue, and build it with Cl
 ## 🏆 Milestone 3: Family records
 - [ ] High scores per player and per mode (saved on the device)
 - [ ] Head-to-head record ("Mom leads Scott 14–9")
-- [ ] Per-player colors and emoji
+- [x] Per-player colors and emoji (tap the animal on the home screen to change it)
 
 ## 🌈 Milestone 4: More modes from the original
 - [ ] Duplicate mode: everyone gets the same rolls

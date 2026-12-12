@@ -67,3 +67,19 @@ export function playFanfare() {
   tone(a, 1047, t + 0.48, 0.7, 0.14);
   tone(a, 784, t + 0.48, 0.7, 0.1);
 }
+
+// One die hitting the table, a wall or another die. strength: 0 to 1.
+let lastHit = 0;
+export function playHit(strength = 0.5) {
+  const a = audio(); if (!a) return;
+  const now = a.currentTime;
+  if (now - lastHit < 0.018) return; // a pile-up of hits in the same instant sounds like one
+  lastHit = now;
+  clack(a, now, 0.05 + 0.3 * strength);
+}
+
+// A soft "pop" for taps such as holding a die.
+export function playTap() {
+  const a = audio(); if (!a) return;
+  tone(a, 880, a.currentTime, 0.07, 0.06, 'sine');
+}
