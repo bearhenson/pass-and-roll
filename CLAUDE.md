@@ -15,6 +15,7 @@ Several family members of different skill levels build this together with Claude
 - **Engine stays pure.** `src/engine/` has no DOM, no `Math.random` calls outside `rng` parameters, and no storage. The UI (`src/ui/`) only draws and handles taps.
 - **Tests must pass:** `npm test` (Node's built-in test runner). Add a test for every scoring rule or bug fix.
 - **Pass-and-play UX matters most:** big tap targets (44px or more), readable at arm's length, works one-handed in portrait on a small phone (iPhone SE width, 375px) up to a desktop. Respect `prefers-reduced-motion`.
+- **Keep `README.md` current.** Every change that adds, removes or changes a feature also updates the Features list in `README.md`, in the same commit.
 - **Don't use the trademarked name, logo, or artwork** of the original game in anything we publish. In code and the UI, the 50-point box is "5 of a Kind". The app's name is "Pass & Roll" (a working title the family can change).
 
 ## Map
@@ -35,6 +36,6 @@ Several family members of different skill levels build this together with Claude
 
 ## Workflow
 1. Start from an up-to-date `main` and create a branch named for the change (e.g. `rainbow-color-fix`).
-2. Make the change, then run `npm test`.
+2. Make the change, update `README.md` if a feature changed, then run `npm test`.
 3. For UI changes, run `npm start`, open http://localhost:8000, and check a phone-width window.
 4. Commit with a clear message and open a pull request. Someone else in the family plays it before merging.

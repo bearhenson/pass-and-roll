@@ -1,23 +1,67 @@
 # Pass & Roll 🎲
 
-Our family's pass-and-play dice game, built to replace the old iPad mini we carry around just to play the 2010 EA iPad version.
+Our family's pass-and-play dice game. It runs on phones, tablets and computers, and **works offline** once it's been opened (trains, planes, vacations).
 
-- **Classic** (13 rounds) and **Rainbow** (17 rounds, red/green/blue dice with flush and color full house boxes)
-- 1 to 4 players on one device, with a "pass to…" screen between turns
-- Works on phones, tablets and computers, and **offline** once it's on your home screen
-- Saves the game in progress if the app gets closed
+**▶ Play it: https://bearhenson.github.io/pass-and-roll/**
 
-## Run it
+On iPhone or iPad, open the link in Safari, tap **Share**, then **Add to Home Screen**. When the home screen says **"✓ Ready to play without internet"**, it's saved for offline play. On a computer, Chrome and Edge offer **Install app**.
+
+---
+
+## Features
+
+### Ways to play
+- **Classic**: 13 rounds. Fill every box on your scorecard and get the highest total.
+- **Rainbow**: 17 rounds with red, green and blue dice. It adds Red, Green and Blue Flush boxes and a Color Full House box.
+- **Duplicate** (a switch for Classic or Rainbow): everyone gets the same dice each round, so the best decisions win.
+- **1 to 4 players on one device**, any mix of people and computer players.
+- **Computer opponents**, each with its own personality:
+  - 🦉 Wise Owl is careful and plays the long game.
+  - 🦖 Daring Dino is risky and chases big rolls.
+  - 🐐 Greedy Goat grabs the most points now.
+  - 🦥 Sleepy Sloth is easy and good for younger kids.
+
+### Rolling
+- **Real 3D dice with physics.** They're thrown across a felt table, then tumble, bounce off the walls and knock into each other before settling.
+- **Three ways to roll**: tap **Roll**, **flick the table upward** (a faster flick throws harder), or turn on **Shake to roll** in the Menu. Shake to roll has Hard and Light settings and starts off, so nobody rolls by accident.
+- **Tap a die to hold it.** It slides onto the HOLD rail. Tap it again to put it back.
+- Clacking dice sounds, a chime when you score, and a fanfare with confetti for **5 of a Kind** or a **Flush**.
+
+### Scoring
+- A big-tile scorecard that shows what each box would score as soon as the dice settle.
+- Tap a box, then confirm with the **Score** button (or tap the box again), so mis-taps don't count.
+- An **upper bonus progress bar** (63 points for +35).
+- **Undo** the last score. It stays available until the next player rolls.
+- **Coach hints** (Menu): a 💡 highlights a good box after your last roll, or right away for a great roll.
+- **Everyone's scorecards** in the Menu, or tap a player at the top.
+
+### Family
+- Each player picks an animal (tap it to change) and gets their own color.
+- A **Pass to…** screen between people's turns. It's skipped when the same person is still holding the device, such as in a solo game against computers.
+- **Game over podium** with medals and counting-up scores.
+- **Family records** (🏆 button on the home screen): the best score for each mode, each player's games, wins and bests, and **9 badges** to earn, such as Five Alive, Top Shelf, Clean Sheet and Champion. Records are saved on each device.
+
+### Comfort and access
+- Works one-handed on a small phone and scales up to a desktop. Every tap target is 44px or bigger.
+- Rainbow dice show a **shape as well as a color** (red ▲, green ◆, blue ■) for colorblind players.
+- Respects **Reduced Motion**: no dice throw or confetti, just the result.
+- Sound on/off switch in the Menu.
+- Saves the game in progress if the app gets closed.
+- Asks before ending a game.
+
+---
+
+## Run it on your computer
 ```
 npm start      # then open http://localhost:8000
-npm test       # check the scoring rules
+npm test       # check the rules, computer players, records and dice physics
 ```
-No installs needed beyond Node.js and Python 3, which most Macs already have.
+No installs are needed beyond Node.js and Python 3, which most Macs already have.
 
 ## Where things are
-- Rules: `docs/RULES.md`
-- What's next: `docs/ROADMAP.md`
-- How to help: `docs/FAMILY-GUIDE.md`
-- Notes for Claude Code: `CLAUDE.md`
+- Rules: [`docs/RULES.md`](docs/RULES.md)
+- What's next: [`docs/ROADMAP.md`](docs/ROADMAP.md)
+- How to help: [`docs/FAMILY-GUIDE.md`](docs/FAMILY-GUIDE.md)
+- Notes for Claude Code: [`CLAUDE.md`](CLAUDE.md)
 
 *A private family project. Not affiliated with Hasbro or Electronic Arts.*
