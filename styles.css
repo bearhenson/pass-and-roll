@@ -487,10 +487,9 @@ details[open] .chev { transform: rotate(90deg); }
   main { padding-top: 24px; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-  .celebration .banner { animation: fade 2.6s linear both !important; animation-duration: 2.6s !important; }
-}
+/* Calm motion (Menu): the game's own switch, so the phone's Reduce Motion doesn't turn off the dice. */
+.calm *, .calm *::before, .calm *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+.calm .celebration .banner { animation: fade 2.6s linear both !important; animation-duration: 2.6s !important; }
 @keyframes fade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ------------------------------------------------------------ features: duplicate, coach, records */

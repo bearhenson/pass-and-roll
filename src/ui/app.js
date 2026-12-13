@@ -30,10 +30,14 @@ const save = (k, v) => { try { v == null ? localStorage.removeItem(k) : localSto
 const EMOJIS = ['🦊', '🐻', '🐼', '🐸', '🦁', '🐯', '🐨', '🐵', '🦄', '🐙', '🐧', '🐢', '🐝', '🦖'];
 const SEAT_COLORS = ['var(--seat-0)', 'var(--seat-1)', 'var(--seat-2)', 'var(--seat-3)'];
 
-const settings = { muted: false, coach: false, shake: 'off', music: 'off', ...load(SETTINGS_KEY) };
+const settings = { muted: false, coach: false, shake: 'off', music: 'off', calm: false, ...load(SETTINGS_KEY) };
 let records = load(RECORDS_KEY) || emptyRecords();
 setMuted(settings.muted);
-const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+// The full 3D roll is the heart of the game, so it plays on every device, even with the
+// phone's Reduce Motion on. Anyone who wants less movement can turn on Calm motion in the Menu.
+const reducedMotion = () => document.documentElement.classList.contains('calm');
+const applyMotion = () => document.documentElement.classList.toggle('calm', !!settings.calm);
+applyMotion();
 const buzz = (pattern) => { try { navigator.vibrate?.(pattern); } catch { /* ignore */ } };
 
 // Background music: Off by default. Browsers only allow sound after a tap, so music
@@ -355,6 +359,9 @@ function menuOverlay() {
       </button>
       <button class="row-btn" data-action="coach" role="switch" aria-checked="${!!settings.coach}">
         <span>💡 Coach hints</span><span class="switch ${settings.coach ? 'on' : ''}"><i></i></span>
+      </button>
+      <button class="row-btn" data-action="calm" role="switch" aria-checked="${!!settings.calm}">
+        <span>🌙 Calm motion</span><span class="switch ${settings.calm ? 'on' : ''}"><i></i></span>
       </button>
       ${musicRow()}
       <div class="row-btn seg-row"><span>📳 Shake to roll</span>
@@ -840,6 +847,7 @@ const actions = {
   records: () => { ui.overlay = 'records'; },
   closeoverlay: () => { ui.overlay = null; },
   coach: () => { settings.coach = !settings.coach; save(SETTINGS_KEY, settings); playTap(); },
+  calm: () => { settings.calm = !settings.calm; save(SETTINGS_KEY, settings); applyMotion(); playTap(); },
   shake: (el) => {
     const v = el.dataset.v;
     const apply = () => { settings.shake = v; save(SETTINGS_KEY, settings); render(); };

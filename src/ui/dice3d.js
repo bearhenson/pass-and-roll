@@ -7,7 +7,9 @@ import { simulateThrow, restingOrientation, qMatrix, qRotate, qSlerp, FACE_ROT, 
 
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 const LIGHT = (() => { const v = [-0.35, -0.55, 0.76]; const n = Math.hypot(...v); return v.map((c) => c / n); })();
-const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+// Calm motion is the game's own setting (Menu > Calm motion), not the phone's Reduce Motion,
+// so every device shows the full 3D roll unless the family turns it down here.
+const reducedMotion = () => document.documentElement.classList.contains('calm');
 
 function faceHTML(value, color) {
   const cells = Array.from({ length: 9 }, (_, k) => {

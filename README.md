@@ -56,7 +56,7 @@ On iPhone or iPad, open the link in Safari, tap **Share**, then **Add to Home Sc
 - Works one-handed on a small phone and scales up to a desktop. Every tap target is 44px or bigger.
 - **Portrait or landscape.** Turn the device sideways and the table and Roll button sit on the left with the scorecard on the right, all on one screen. The home screen splits the same way, and the welcome-back, pass and game-over screens keep their buttons in view.
 - Rainbow dice show a **shape as well as a color** (red ▲, green ◆, blue ■) for colorblind players.
-- Respects **Reduced Motion**: the dice don't fly and there's no confetti. The cup still rattles for about two seconds before the result appears, so a roll still feels like a roll.
+- **Full 3D rolls on every device**, iPhone and iPad alike, even with the phone's Reduce Motion setting on. Anyone who wants less movement can turn on **Calm motion** in the Menu: the dice don't fly and there's no confetti, but the cup still rattles for about two seconds before the result appears.
 - Sound on/off switch in the Menu.
 - Saves the game in progress if the app gets closed.
 - Asks before ending a game.
