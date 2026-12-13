@@ -19,7 +19,7 @@ test('thrown dice land showing the rolled values, inside the tray, without overl
     const size = 48;
     const { frames, duration } = simulateThrow({ dice: values.map((value) => ({ value })), tray, size, rng: seeded(seed) });
     const end = frames[frames.length - 1];
-    assert.ok(duration > 0.3 && duration < 2.3, `duration ${duration}`);
+    assert.ok(duration > 0.3 && duration < 3.7, `duration ${duration}`);
     end.forEach((d, i) => {
       assert.equal(topFace(d.q), values[i]);
       // Exactly flat: the top face points straight up.

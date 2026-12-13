@@ -23,6 +23,7 @@ function css(q, tx = 0, ty = 0, tz = 0) {
   return `matrix3d(${m[0][0]},${m[1][0]},${m[2][0]},0,${m[0][1]},${m[1][1]},${m[2][1]},0,${m[0][2]},${m[1][2]},${m[2][2]},0,${tx},${ty},${tz},1)`;
 }
 
+const PLAYBACK = 0.78; // roll playback speed (1 = as simulated)
 const ease = (t) => 1 - (1 - t) ** 3;
 
 export class DiceTable {
@@ -366,7 +367,19 @@ export class DiceTable {
     this.el.classList.remove('waiting');
     const idx = dice.map((d, i) => (d.held ? -1 : i)).filter((i) => i >= 0);
     if (!idx.length) return Promise.resolve();
-    if (!this.hasRail || reducedMotion()) return this.throwDice(dice, idx, power, null);
+    if (!this.hasRail) return this.throwDice(dice, idx, power, null);
+    if (reducedMotion()) {
+      // No flying dice, but the roll still takes a real moment: the cup rattles, then the dice appear.
+      this.busy = true;
+      this.hideInCup(idx);
+      this.el.classList.add('cup-on');
+      let n = 0;
+      const rattle = setInterval(() => { this.onHit(0.12 + Math.random() * 0.25); if (++n >= 18) clearInterval(rattle); }, 90);
+      return new Promise((r) => setTimeout(r, 1900)).then(() => {
+        this.el.classList.remove('cup-on');
+        return this.throwDice(dice, idx, power, null);
+      });
+    }
     this.busy = true;
     return this.shakeCup(idx).then((cup) => this.throwDice(dice, idx, power, cup));
   }
@@ -380,13 +393,13 @@ export class DiceTable {
     this.el.classList.add('cup-on');
     const loose = idx.filter((i) => !this.dieEls[i].classList.contains('in-cup'));
     const targets = this.dice.map((d, i) => (loose.includes(i) ? { x: cup.x, y: cup.y, z: this.size * 1.2, q: d.q } : null));
-    const hopIn = loose.length ? this.tween(targets, 230, true) : new Promise((r) => setTimeout(r, 260));
+    const hopIn = loose.length ? this.tween(targets, 300, true) : new Promise((r) => setTimeout(r, 320));
     return hopIn.then(() => {
       this.hideInCup(idx);
       this.el.classList.add('cup-shake');
       let n = 0;
-      const rattle = setInterval(() => { this.onHit(0.12 + Math.random() * 0.25); if (++n >= 7) clearInterval(rattle); }, 85);
-      return wait(640);
+      const rattle = setInterval(() => { this.onHit(0.12 + Math.random() * 0.25); if (++n >= 12) clearInterval(rattle); }, 85);
+      return wait(1050);
     }).then(() => {
       this.el.classList.remove('cup-shake');
       this.el.classList.add('cup-toss');
@@ -433,7 +446,8 @@ export class DiceTable {
       const t0 = performance.now();
       let nextHit = 0;
       const frame = (now) => {
-        const t = Math.max(0, now - t0) / 1000; // the first frame's time can be a hair before t0
+        // Played a little slower than simulated so a roll lasts as long as a real one.
+        const t = (Math.max(0, now - t0) / 1000) * PLAYBACK; // the first frame's time can be a hair before t0
         const f = Math.min(frames.length - 1, Math.floor(t * 60));
         idx.forEach((i, k) => {
           const p = frames[f][k]; const d = this.dice[i];

@@ -134,7 +134,7 @@ export function simulateThrow({ dice, tray, size, power = 1, rng = Math.random, 
   const hit = (t, s) => { if (s > 60) hits.push({ t, strength: Math.min(1, s / 900) }); };
 
   record();
-  const maxSteps = Math.round(2.2 / dt);
+  const maxSteps = Math.round(3.6 / dt);
   let restFor = 0;
   for (let step = 1; step <= maxSteps; step++) {
     const t = step * dt;
@@ -144,25 +144,25 @@ export function simulateThrow({ dice, tray, size, power = 1, rng = Math.random, 
       b.z += b.vz * dt;
       if (b.z <= 0) {
         b.z = 0;
-        if (b.vz < -90) { hit(t, -b.vz * 0.7); b.vz = -b.vz * 0.38; } else b.vz = 0;
+        if (b.vz < -90) { hit(t, -b.vz * 0.7); b.vz = -b.vz * 0.45; } else b.vz = 0;
         // The table grabs the die: it slows and swaps spin for rolling.
-        b.vx *= 0.9; b.vy *= 0.9;
+        b.vx *= 0.97; b.vy *= 0.97;
         b.spin = b.spin.map((w) => w * 0.62);
       }
       const onTable = b.z === 0 && b.vz === 0;
-      const friction = onTable ? 4.2 * b.grip : 0.15;
+      const friction = onTable ? 0.8 * b.grip : 0.1;
       const k = Math.max(0, 1 - friction * dt);
       b.vx *= k; b.vy *= k;
       const sp = Math.hypot(b.vx, b.vy);
-      if (onTable && sp < 140) { const f = Math.max(0, 1 - 9 * dt); b.vx *= f; b.vy *= f; }
+      if (onTable && sp < 45) { const f = Math.max(0, 1 - 4 * dt); b.vx *= f; b.vy *= f; }
       b.x += b.vx * dt;
       b.y += b.vy * dt;
 
       // Walls.
-      if (b.x < minX) { b.x = minX; if (b.vx < 0) { hit(t, -b.vx); b.vx = -b.vx * 0.5; } }
-      if (b.x > maxX) { b.x = maxX; if (b.vx > 0) { hit(t, b.vx); b.vx = -b.vx * 0.5; } }
-      if (b.y < minY) { b.y = minY; if (b.vy < 0) { hit(t, -b.vy); b.vy = -b.vy * 0.4; } }
-      if (b.y > maxY) { b.y = maxY; if (b.vy > 0) { hit(t, b.vy); b.vy = -b.vy * 0.4; } }
+      if (b.x < minX) { b.x = minX; if (b.vx < 0) { hit(t, -b.vx); b.vx = -b.vx * 0.7; } }
+      if (b.x > maxX) { b.x = maxX; if (b.vx > 0) { hit(t, b.vx); b.vx = -b.vx * 0.7; } }
+      if (b.y < minY) { b.y = minY; if (b.vy < 0) { hit(t, -b.vy); b.vy = -b.vy * 0.62; } }
+      if (b.y > maxY) { b.y = maxY; if (b.vy > 0) { hit(t, b.vy); b.vy = -b.vy * 0.62; } }
 
       // Tumbling: spin in the air, roll along the table.
       if (b.z > 0) {

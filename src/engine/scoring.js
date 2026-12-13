@@ -64,23 +64,18 @@ export function celebrations(dice) {
 }
 
 /**
- * What a roll deserves a cheer for, given the player's scorecard. Only boxes still open
- * count, so a second flush of the same color isn't cheered again. 5 of a Kind is always
- * cheered, alone (it's the biggest moment in the game).
- * Returns keys from: fiveKind, <color>Flush, largeStraight, smallStraight, fullHouse, colorFullHouse.
+ * What a scored box deserves a cheer for. Cheers happen only once a player has chosen a box
+ * and taken the points, never just for rolling. Zero points get no cheer.
+ * 5 of a Kind (the 50, or a later +100 bonus) is the biggest one.
+ * Returns 'fiveKind', 'flush', 'straight', 'house' or null.
  */
-export function cheersFor(dice, scores, mode) {
-  if (dice.some((d) => d.value == null)) return [];
-  if (isFiveKind(dice)) return ['fiveKind'];
-  const all = categoriesFor(mode).all;
-  const open = (c) => all.includes(c) && scores[c] == null;
-  const out = [];
-  if (mode === 'rainbow' && isFlush(dice) && open(`${dice[0].color}Flush`)) out.push(`${dice[0].color}Flush`);
-  if (open('largeStraight') && rawScore('largeStraight', dice)) out.push('largeStraight');
-  else if (open('smallStraight') && rawScore('smallStraight', dice)) out.push('smallStraight');
-  if (open('fullHouse') && rawScore('fullHouse', dice)) out.push('fullHouse');
-  if (open('colorFullHouse') && rawScore('colorFullHouse', dice)) out.push('colorFullHouse');
-  return out;
+export function cheerForScore(category, points, fiveKindBonusGained = false) {
+  if (fiveKindBonusGained || (category === 'fiveKind' && points > 0)) return 'fiveKind';
+  if (!(points > 0)) return null;
+  if (category.endsWith('Flush')) return 'flush';
+  if (category === 'smallStraight' || category === 'largeStraight') return 'straight';
+  if (category === 'fullHouse' || category === 'colorFullHouse') return 'house';
+  return null;
 }
 
 function hasRun(dice, length) {

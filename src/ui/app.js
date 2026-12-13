@@ -5,7 +5,7 @@
 // game screen redraws around it, so the dice can keep rolling.
 
 import { createGame, rollDice, toggleHold, options, scoreCategory, standings, hasRolled, MAX_PLAYERS, ROLLS_PER_TURN } from '../engine/game.js';
-import { categoriesFor, totals, LABELS, POINTS, cheersFor } from '../engine/scoring.js';
+import { categoriesFor, totals, LABELS, POINTS, cheerForScore } from '../engine/scoring.js';
 import { playScore, playFanfare, playHit, playTap, playDoorbell, playWhoosh, playFireworks, playLead, setMuted, isMuted } from './sound.js';
 import { playMusic, stopMusic, musicPlaying } from './music.js';
 import { DiceTable } from './dice3d.js';
@@ -585,34 +585,21 @@ function leaderOf(g) {
   return t.filter((v) => v === top).length === 1 ? t.indexOf(top) : null;
 }
 
-// After each roll: cheer for a great roll, but only for a box the player hasn't filled yet,
-// and only once a turn. 5 of a Kind is the exception: it's always the biggest party.
-const SOUNDS = { fanfare: playFanfare, whoosh: playWhoosh, doorbell: playDoorbell };
-
-function afterRoll() {
-  const keys = cheersFor(game.dice, game.players[game.current].scores, game.mode);
-  const turn = `${game.round}-${game.current}`;
-  if (ui.cheerTurn !== turn) { ui.cheerTurn = turn; ui.cheered = []; }
-
-  if (keys[0] === 'fiveKind') {
-    if (ui.cheered.includes('fiveKind')) return;
-    ui.cheered.push('fiveKind');
+// Cheers for a scored box (see cheerForScore): what the banner says, its look and its sound.
+// Returns how long it lasts, so the next cheer can wait its turn.
+function cheerScore(kind, cat, name) {
+  if (kind === 'fiveKind') {
     playFireworks();
     buzz([60, 50, 60, 50, 60, 50, 200]);
-    celebrate(['5 of a Kind!'], 'fivekind', 5200, { fireworks: true });
-    return;
+    celebrate(['5 of a Kind!', name], 'fivekind', 5200, { fireworks: true });
+    return 5200;
   }
-  const found = keys.map((key) => {
-    if (key.endsWith('Flush')) return { key, text: `${LABELS[key]}!`, sound: 'fanfare', look: key.replace('Flush', '') };
-    if (key.endsWith('Straight')) return { key, text: `${FULL_NAMES[key]}!`, sound: 'whoosh', look: 'straight' };
-    return { key, text: `${LABELS[key]}!`, sound: 'doorbell', look: 'house' };
-  });
-  const fresh = found.filter((f) => !ui.cheered.includes(f.key));
-  if (!fresh.length) return;
-  fresh.forEach((f) => ui.cheered.push(f.key));
-  [...new Set(fresh.map((f) => f.sound))].forEach((s, k) => setTimeout(SOUNDS[s], k * 650));
+  const text = `${FULL_NAMES[cat] ?? LABELS[cat]}!`;
+  const look = kind === 'flush' ? cat.replace('Flush', '') : kind;
+  ({ flush: playFanfare, straight: playWhoosh, house: playDoorbell })[kind]();
   buzz([40, 60, 40, 60, 120]);
-  celebrate(fresh.map((f) => f.text), fresh[0].look, 2600 + (fresh.length - 1) * 400);
+  celebrate([text, name], look, 2600);
+  return 2600;
 }
 
 // Drawn outside #app so redrawing the game doesn't interrupt it. Taps pass straight through.
@@ -674,7 +661,7 @@ async function botTurn() {
   ui.botTurn = true;
   const alive = () => token === botToken && ui.screen === 'game' && game && !game.over && game.current === i;
   const pause = async (ms) => {
-    await sleep(reducedMotion() ? ms / 3 : ms);
+    await sleep(ms);
     while (alive() && ui.overlay) await sleep(200); // paused while the menu is open
     return alive();
   };
@@ -745,7 +732,6 @@ const actions = {
     lastRoll = table.roll(game.dice, power).then(() => {
       ui.rolling = false;
       render();
-      afterRoll();
     });
   },
   hold: (i) => {
@@ -771,10 +757,14 @@ const actions = {
     // Undo is for people's mis-taps, not the computer's moves.
     ui.undo = isBot(game.current) ? null : game; // states are never mutated, so the old one is a perfect snapshot
     const scorer = game.current;
-    const hadBonus = totals(game.players[scorer], game.mode).upperBonus > 0;
+    const before = totals(game.players[scorer], game.mode);
+    const hadBonus = before.upperBonus > 0;
+    const pts = options(game)[cat];
     const leaderBefore = leaderOf(game) ?? ui.lastLeader ?? null;
     setGame(scoreCategory(game, cat));
-    const gotBonus = !hadBonus && totals(game.players[scorer], game.mode).upperBonus > 0;
+    const after = totals(game.players[scorer], game.mode);
+    const gotBonus = !hadBonus && after.upperBonus > 0;
+    const cheer = cheerForScore(cat, pts, after.fiveKindBonus > before.fiveKindBonus);
     const leaderAfter = leaderOf(game);
     // Someone new out in front (not just the first person to score): say so.
     const newLeader = leaderAfter != null && leaderBefore != null && leaderAfter !== leaderBefore && !game.over ? leaderAfter : null;
@@ -793,19 +783,24 @@ const actions = {
     ui.bonusFlash = false;
     // The dice go back in the cup, ready to be passed to the next player.
     if (!game.over) table.gather();
+    // Celebrations, one after another: the box just scored, the top bonus, a new leader.
+    const name = game.players[scorer].name;
+    let at = 150;
+    if (cheer) { const c = cheer; setTimeout(() => cheerScore(c, cat, name), at); at += c === 'fiveKind' ? 5000 : 2400; }
     if (gotBonus) {
-      // Top section reached 63: a party, then a beat longer before handing over.
       setTimeout(() => {
         playFanfare();
         buzz([30, 50, 30, 50, 90]);
-        celebrate([`Top Bonus! +${POINTS.upperBonus}`, game.players[scorer].name], 'bonus', 3000);
-      }, 150);
+        celebrate([`Top Bonus! +${POINTS.upperBonus}`, name], 'bonus', 3000);
+      }, at);
+      at += 2600;
     }
+    const handOff = at > 150 ? at - 100 : 650; // the next player waits until the cheering is done
     if (newLeader != null) {
       setTimeout(() => {
         playLead();
         celebrate([`${game.players[newLeader].name} has taken the lead!`], 'lead', 2800, { seat: seatColor(newLeader), emoji: seats[newLeader]?.emoji });
-      }, gotBonus ? 2600 : 250);
+      }, Math.max(at, 250));
     }
     ui.rolling = true; // lock the controls during the hand-off
     setTimeout(() => {
@@ -824,7 +819,7 @@ const actions = {
       }
       beginTurn();
       render();
-    }, reducedMotion() ? (gotBonus ? 1500 : 0) : gotBonus ? 2300 : 650);
+    }, handOff);
     return 'skip-render';
   },
   undo: () => {
