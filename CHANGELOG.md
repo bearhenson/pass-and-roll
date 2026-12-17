@@ -2,6 +2,11 @@
 
 Changes players can see, newest first, in the [Keep a Changelog](https://keepachangelog.com) style, starting from the repo's git history. When you ship a change players will notice, add a line under today's date (start the section if it isn't there).
 
+## 2026-12-17
+
+### Added
+- A check on pull requests that flags code changes without a CHANGELOG line (add the `no changelog` label for changes nobody will notice).
+
 ## 2026-12-13
 
 ### Changed
