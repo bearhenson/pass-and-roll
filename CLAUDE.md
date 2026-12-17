@@ -14,7 +14,7 @@ Several family members of different skill levels build this together with Claude
 - **Rules live in `docs/RULES.md`.** The engine (`src/engine/`) must match it. Any rules change means updating RULES.md, the engine, and the tests together.
 - **Engine stays pure.** `src/engine/` has no DOM, no `Math.random` calls outside `rng` parameters, and no storage. The UI (`src/ui/`) only draws and handles taps.
 - **Tests must pass:** `npm test` (Node's built-in test runner). Add a test for every scoring rule or bug fix.
-- **Pass-and-play UX matters most:** big tap targets (44px or more), readable at arm's length, works one-handed in portrait on a small phone (iPhone SE width, 375px) up to a desktop. Respect `prefers-reduced-motion`.
+- **Pass-and-play UX matters most:** big tap targets (44px or more), readable at arm's length, works one-handed in portrait on a small phone (iPhone SE width, 375px) up to a desktop. The full 3D roll plays on every device; movement is turned down only by the game's own **Calm motion** switch in the Menu, not the phone's Reduce Motion setting.
 - **Keep `README.md` current.** Every change that adds, removes or changes a feature also updates the Features list in `README.md`, in the same commit.
 - **Don't use the trademarked name, logo, or artwork** of the original game in anything we publish. In code and the UI, the 50-point box is "5 of a Kind". The app's name is "Pass & Roll" (a working title the family can change).
 
@@ -40,3 +40,23 @@ Several family members of different skill levels build this together with Claude
 2. Make the change, update `README.md` if a feature changed, then run `npm test`.
 3. For UI changes, run `npm start`, open http://localhost:8000, and check a phone-width window.
 4. Commit with a clear message and open a pull request. Someone else in the family plays it before merging.
+
+## Docs live in Notion
+Notion is the master copy of every Markdown file in this project: README, `CLAUDE.md`, ROADMAP, `docs/` and any other `.md` file. Scott reads and edits them in his **Claude Projects › Project Docs** database in Notion (data source `collection://438f3e50-5ea3-81b5-bf59-000bbbfe8aa9`): one page per file, with **Project** set to **Pass and Roll** and **Path** set to the file's path in this folder.
+- **Start of a session that changes this project:** bring in Scott's Notion edits first. Query Project Docs for this project and update any file whose page changed since the file was last synced.
+- **New Markdown file** (a ROADMAP, a plan, notes, anything `.md`): create its Project Docs page first, then write the file to match it. A new `.md` file isn't done until its page exists.
+- **Changed Markdown file:** update its Notion page as part of the change. Never leave a doc change that isn't in Notion.
+- If Notion can't be reached, tell Scott, and put the doc in Notion as soon as it can be reached.
+- On Scott's Mac, `~/Projects/.notion-sync/SYNC.md` has the steps and a helper that does them.
+
+## Hosting
+**This project:** Tier 0: an installable web app on GitHub Pages, served from the public repo `bearhenson/pass-and-roll` (branch `main`, root folder), live at https://bearhenson.github.io/pass-and-roll/.
+
+Scott's hosting strategy applies (Notion: Project Docs › Notion Claude Projects › `docs/HOSTING.md`). When this project needs something its host can't do, pick the lowest tier that works:
+1. Everything happens in the browser: GitHub Pages (Tier 0).
+2. API data that needs a key: fetch it ahead of time with a scheduled GitHub Action (Tier 1).
+3. A key, shared data or live play at the moment someone uses it: add a Cloudflare Worker (Tier 2).
+4. Accounts, payments or a business: plan it with Scott first (Tier 3).
+5. A desktop app: an installable web app first; otherwise Swift (Mac) or Tauri (Mac and Windows), shipped on GitHub Releases and signed before it goes beyond Scott.
+
+Keep the "This project" line current when the host changes.

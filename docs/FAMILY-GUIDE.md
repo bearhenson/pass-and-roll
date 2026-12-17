@@ -26,6 +26,6 @@ You don't need to know how to code. You describe what you want and Claude Code d
 - The old iPad mini is our referee for "how it's supposed to work."
 
 ## Playing it
-- **At home:** open the GitHub Pages link once it's set up (Milestone 1).
+- **At home:** open https://bearhenson.github.io/pass-and-roll/.
 - **On iPhone or iPad:** open the link in Safari, tap Share, then **Add to Home Screen**. It then works offline on trains and planes.
 - **On a computer:** same link; in Chrome or Edge, choose "Install app".

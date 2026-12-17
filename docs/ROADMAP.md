@@ -10,7 +10,7 @@ Pick something, put your name next to it in a GitHub Issue, and build it with Cl
 ## 🎯 Milestone 1: Match the iPad
 - [ ] Check every 🔍 VERIFY item in `docs/RULES.md` on the iPad mini; photograph the scorecards
 - [ ] Put scorecard boxes in the same order as the iPad
-- [ ] Put it online with GitHub Pages so everyone can "Add to Home Screen"
+- [x] Put it online with GitHub Pages so everyone can "Add to Home Screen"
 - [x] App icon (192px and 512px PNG) for the home screen
 
 ## 🎲 Milestone 2: Feel
