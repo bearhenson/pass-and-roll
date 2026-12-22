@@ -2,6 +2,28 @@
 
 Changes players can see, newest first, in the [Keep a Changelog](https://keepachangelog.com) style, starting from the repo's git history. When you ship a change players will notice, add a line under today's date (start the section if it isn't there).
 
+## 2026-12-22
+
+Scott approved publication after reviewing the update on his iPhone mini and Mac mini. iPad verification remains pending.
+
+### Changed
+
+- Shorter setup with Duplicate and Music under More game options.
+- Saved games remain available during new setup; replacement asks first.
+- Phone scoring keeps its place with a sticky action row; short landscape preserves useful dice size and compact handoff.
+- Tablet/Mac menus, score comparisons and results use wider layouts with reachable return/replay actions.
+- Badge details can be expanded without dominating final standings; dice are separated after rotation.
+- Paused overlays block game actions. Saving and motion-capability failures show recovery messages.
+- Updated all four app icon files, explicitly approved by Scott.
+
+### Added
+
+- A local HTTPS preview for the iPhone and iPad using the Mac's existing trusted development certificate, with public-file boundary tests.
+- Focused UI state and dice-layout regression checks.
+- The MIT License, copyright 2026 Scott Henson.
+
+Dedicated accessibility work remains deferred at Scott's request.
+
 ## 2026-12-17
 
 ### Added

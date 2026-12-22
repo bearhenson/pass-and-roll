@@ -24,8 +24,19 @@ const app = document.getElementById('app');
 const layer = document.getElementById('layer');
 
 // ---------- persistence (works offline; wrapped because storage can be unavailable) ----------
-const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-const save = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
+function showNotice(message) {
+  let notice = document.getElementById('notice');
+  if (!notice) {
+    notice = document.createElement('p');
+    notice.id = 'notice';
+    notice.className = 'notice';
+    notice.setAttribute('role', 'status');
+    document.body.prepend(notice);
+  }
+  notice.textContent = message;
+}
+const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { showNotice('Saved progress could not be read. You can still play a new game.'); return null; } };
+const save = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { showNotice('Progress cannot be saved in this browser. Keep this page open to finish your game.'); } };
 
 const EMOJIS = ['🦊', '🐻', '🐼', '🐸', '🦁', '🐯', '🐨', '🐵', '🦄', '🐙', '🐧', '🐢', '🐝', '🦖'];
 const SEAT_COLORS = ['var(--seat-0)', 'var(--seat-1)', 'var(--seat-2)', 'var(--seat-3)'];
@@ -144,11 +155,6 @@ function setupBody() {
           ${modeCard('rainbow', 'Rainbow', '17 rounds · colored dice', `${miniDie(4, 'red')}${miniDie(6, 'green')}${miniDie(2, 'blue')}`)}
         </div>
 
-        <button class="row-btn dup" data-action="duplicate" role="switch" aria-checked="${!!setup.duplicate}">
-          <span><b>Duplicate</b><small>Everyone gets the same dice. Best decisions win!</small></span>
-          <span class="switch ${setup.duplicate ? 'on' : ''}"><i></i></span>
-        </button>
-        ${musicRow()}
       </section>
 
       <section class="panel">
@@ -161,6 +167,17 @@ function setupBody() {
       </section>
 
       <button class="cta" data-action="start">Let's roll! <span aria-hidden="true">🎲</span></button>
+      ${game && !game.over ? '<button class="ghost" data-action="resume">Back to saved game</button>' : ''}
+      <details class="setup-options" ${ui.setupOptions ? 'open' : ''}>
+        <summary>More game options${setup.duplicate ? ' · Duplicate on' : ''}</summary>
+        <div class="panel">
+          <button class="row-btn dup" data-action="duplicate" role="switch" aria-checked="${!!setup.duplicate}">
+            <span><b>Duplicate</b><small>Everyone gets the same dice. Best decisions win!</small></span>
+            <span class="switch ${setup.duplicate ? 'on' : ''}"><i></i></span>
+          </button>
+          ${musicRow()}
+        </div>
+      </details>
       <button class="ghost" data-action="records">🏆 Family records</button>
       ${offlineReady ? '<p class="offline-note">✓ Ready to play without internet</p>' : ''}`;
 }
@@ -192,6 +209,7 @@ function gameSkeleton() {
     <div class="game">
       <header class="g-top">
         <div class="chips" id="chips"></div>
+        <small class="compact-round" id="compact-round"></small>
         <button class="round-btn" data-action="menu" aria-label="Menu"><span></span><span></span><span></span></button>
       </header>
       <div class="turn-line" id="turn-line"></div>
@@ -308,6 +326,7 @@ function tilesHTML() {
 function updateGame() {
   const chips = document.getElementById('chips');
   chips.innerHTML = chipsHTML();
+  document.getElementById('compact-round').textContent = `Round ${game.round}/${game.rounds}`;
   chips.classList.toggle('many', game.players.length > 2);
   document.getElementById('turn-line').innerHTML = turnLineHTML();
   document.getElementById('hint').textContent = hintText();
@@ -316,7 +335,8 @@ function updateGame() {
   document.querySelector('.game').style.setProperty('--seat', seatColor(game.current));
   // The cup is out whenever the player can still roll.
   table?.setCupReady(!ui.rolling && !game.over && game.rollsLeft > 0);
-  document.querySelector('.chip.current')?.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  const current = chips.querySelector('.current');
+  if (current) chips.scrollLeft = current.offsetLeft - (chips.clientWidth - current.offsetWidth) / 2;
 }
 
 // ================================================================== overlays
@@ -351,9 +371,10 @@ function menuOverlay() {
   }
   return `
     <div class="scrim" data-action="closemenu"></div>
-    <div class="sheet" role="dialog" aria-label="Menu">
+    <div class="sheet menu-sheet" role="dialog" aria-label="Menu">
       <div class="grabber"></div>
-      <h2>Paused</h2>
+      <div class="sheet-heading"><h2>Paused</h2><button class="sheet-close" data-action="closemenu" aria-label="Close menu">✕</button></div>
+      <div class="sheet-body menu-grid"><div>
       <button class="row-btn" data-action="mute" role="switch" aria-checked="${!isMuted()}">
         <span>${isMuted() ? '🔇' : '🔊'} Sound</span><span class="switch ${isMuted() ? '' : 'on'}"><i></i></span>
       </button>
@@ -364,6 +385,7 @@ function menuOverlay() {
         <span>🌙 Calm motion</span><span class="switch ${settings.calm ? 'on' : ''}"><i></i></span>
       </button>
       ${musicRow()}
+      </div><div>
       <div class="row-btn seg-row"><span>📳 Shake to roll</span>
         <span class="seg" role="radiogroup" aria-label="Shake to roll">
           ${[['off', 'Off'], ['hard', 'Hard'], ['light', 'Light']].map(([v, l]) =>
@@ -383,8 +405,11 @@ function menuOverlay() {
           ${game.mode === 'rainbow' ? '<p><b>Rainbow:</b> all five dice the same color is a Flush (35). Three of one color and two of another is a Color Full House (15).</p>' : ''}
         </div>
       </details>
+      </div></div>
+      <div class="sheet-footer">
       <button class="cta" data-action="closemenu">Back to the game</button>
       <button class="text-btn" data-action="askquit">End this game</button>
+      </div>
     </div>`;
 }
 
@@ -395,9 +420,9 @@ function scoresOverlay() {
   const tot = (label, key, cls = '') => `<tr class="${cls}"><td>${label}</td>${game.players.map((p) => `<td>${totals(p, game.mode)[key]}</td>`).join('')}</tr>`;
   return `
     <div class="scrim" data-action="closescores"></div>
-    <div class="sheet tall" role="dialog" aria-label="Scorecards">
+    <div class="sheet tall score-sheet" role="dialog" aria-label="Scorecards">
       <div class="grabber"></div>
-      <h2>Scorecards</h2>
+      <div class="sheet-heading"><h2>Scorecards</h2><button class="sheet-close" data-action="closescores" aria-label="Close scorecards">✕</button></div>
       <div class="table-scroll">
         <table class="scorecard">
           <thead><tr><th></th>${head}</tr></thead>
@@ -410,7 +435,7 @@ function scoresOverlay() {
           </tbody>
         </table>
       </div>
-      <button class="cta" data-action="closescores">Done</button>
+      <div class="sheet-footer"><button class="cta" data-action="closescores">Done</button></div>
     </div>`;
 }
 
@@ -440,14 +465,15 @@ function recordsOverlay() {
     </div>`).join('');
   return `
     <div class="scrim" data-action="closeoverlay"></div>
-    <div class="sheet tall" role="dialog" aria-label="Family records">
+    <div class="sheet tall records-sheet" role="dialog" aria-label="Family records">
       <div class="grabber"></div>
-      <h2>🏆 Family records</h2>
+      <div class="sheet-heading"><h2>🏆 Family records</h2><button class="sheet-close" data-action="closeoverlay" aria-label="Close family records">✕</button></div>
+      <div class="sheet-body">
       ${bests ? `<ul class="bests">${bests}</ul>` : '<p class="muted">Finish a game to set the first record!</p>'}
       ${people}
       ${players.length ? `<details class="rules"><summary class="row-btn"><span>How to earn badges</span><span class="chev">›</span></summary>
         <div class="rules-body">${allBadges.map(([, b]) => `<p>${b.icon} <b>${b.name}</b>: ${b.how}</p>`).join('')}</div></details>` : ''}
-      <button class="cta" data-action="closeoverlay">Done</button>
+      </div><div class="sheet-footer"><button class="cta" data-action="closeoverlay">Done</button></div>
     </div>`;
 }
 
@@ -461,26 +487,39 @@ function overOverlay() {
   const rows = st.map((s, k) => {
     if (k > 0 && s.total < st[k - 1].total) place = k;
     return `<li style="--seat:${seatColor(s.index)};--delay:${0.25 + k * 0.15}s">
-      <span class="medal">${medal[place]}</span>${avatar(s.index)}<span class="nm">${esc(s.name)}${newsLine(s.index)}</span>
+      <span class="medal">${medal[place]}</span>${avatar(s.index)}<span class="nm">${esc(s.name)}</span>
       <b class="count" data-to="${s.total}">0</b></li>`;
   }).join('');
   const title = solo ? 'Final score' : winners.length > 1 ? 'It\'s a tie!' : `${esc(winners[0].name)} wins!`;
+  const awards = game.players.map((p, i) => newsLine(i) ? `<div class="result-award"><b>${esc(p.name)}</b>${newsLine(i)}</div>` : '').join('');
   return `
     <div class="over" style="--seat:${seatColor(winners[0].index)}">
       <div class="over-card">
         <div class="trophy" aria-hidden="true">${solo ? '🎯' : '🏆'}</div>
         <h2>${title}</h2>
-        ${solo ? `<p class="solo-score count" data-to="${top}">0</p>${newsLine(0, true)}` : `<ol class="podium">${rows}</ol>`}
+        <div class="over-results">
+          ${solo ? `<p class="solo-score count" data-to="${top}">0</p>` : `<ol class="podium">${rows}</ol>`}
+          ${awards ? `<details class="result-badges"><summary>New badges &amp; records</summary>${awards}</details>` : ''}
+        </div>
+        <div class="over-actions">
         <button class="cta" data-action="rematch">Play again</button>
         <button class="ghost dark" data-action="newsetup">Change players or game</button>
         ${ui.undo ? `<button class="text-btn" data-action="undo">↶ Undo the last score</button>` : ''}
+        </div>
       </div>
     </div>`;
 }
 
 function updateLayer() {
   let html = '';
-  if (ui.overlay === 'records') html = recordsOverlay();
+  if (ui.overlay === 'replace') html = `
+    <div class="scrim" data-action="closeoverlay"></div>
+    <div class="sheet" role="dialog" aria-label="Replace saved game?">
+      <h2>Start a new game?</h2><p class="muted">This will replace your saved game and its scores.</p>
+      <button class="cta" data-action="resume">Keep saved game</button>
+      <button class="danger" data-action="replace">Start new game</button>
+    </div>`;
+  else if (ui.overlay === 'records') html = recordsOverlay();
   else if (ui.screen === 'game' && game) {
     if (game.over) html = overOverlay();
     else if (ui.overlay === 'pass') html = passOverlay();
@@ -528,6 +567,7 @@ function render() {
     }
   }
   if (ui.screen === 'setup') {
+    ui.setupOptions = document.querySelector('.setup-options')?.open ?? ui.setupOptions;
     // Keep the toy dice when only the options below them change.
     const body = document.getElementById('setup-body');
     if (body && toy) body.innerHTML = setupBody();
@@ -714,14 +754,16 @@ const actions = {
     save(SETUP_KEY, setup);
   },
   remove: (el) => { setup.players.splice(Number(el.dataset.i), 1); save(SETUP_KEY, setup); },
-  start: () => {
+  start: (confirmed) => {
+    if (game && !game.over && confirmed !== true) { ui.overlay = 'replace'; return; }
     setup.players = setup.players.map((p, i) => ({ ...p, name: p.name.trim() || `Player ${i + 1}` }));
     save(SETUP_KEY, setup);
     startGame(setup.mode, setup.players, !!setup.duplicate);
     beginTurn(true);
   },
-  resume: () => { ui.screen = 'game'; beginTurn(true); },
-  newsetup: () => { botToken++; setGame(null); ui = freshUi('setup'); },
+  replace: () => actions.start(true),
+  resume: () => { ui.screen = 'game'; ui.overlay = null; beginTurn(true); },
+  newsetup: () => { botToken++; ui = freshUi('setup'); },
   rematch: () => {
     startGame(game.mode, game.players.map((p, i) => ({ name: p.name, emoji: seats[i]?.emoji ?? EMOJIS[i], bot: seats[i]?.bot })), game.duplicate);
     beginTurn(true);
@@ -742,7 +784,7 @@ const actions = {
     });
   },
   hold: (i) => {
-    if (ui.rolling || !hasRolled(game) || game.rollsLeft === 0 || (ui.botTurn && !botActing)) return;
+    if (ui.overlay || ui.rolling || !hasRolled(game) || game.rollsLeft === 0 || (ui.botTurn && !botActing)) return;
     setGame(toggleHold(game, i));
     ui.pending = null;
     playTap();
@@ -751,7 +793,7 @@ const actions = {
   },
   tile: (el) => {
     const cat = el.dataset.cat;
-    if (ui.rolling || ui.botTurn || !(cat in options(game))) return;
+    if (ui.overlay || ui.rolling || ui.botTurn || !(cat in options(game))) return;
     if (ui.pending === cat) { actions.confirm(); return; }
     ui.pending = cat;
     playTap();
@@ -759,7 +801,7 @@ const actions = {
   cancel: () => { ui.pending = null; },
   confirm: () => {
     const cat = ui.pending;
-    if (!cat || (ui.botTurn && !botActing)) return;
+    if (ui.overlay || !cat || (ui.botTurn && !botActing)) return;
     if (!isBot(game.current)) ui.lastHuman = game.current;
     // Undo is for people's mis-taps, not the computer's moves.
     ui.undo = isBot(game.current) ? null : game; // states are never mutated, so the old one is a perfect snapshot
@@ -852,8 +894,15 @@ const actions = {
     const v = el.dataset.v;
     const apply = () => { settings.shake = v; save(SETTINGS_KEY, settings); render(); };
     // iPhones ask permission before a page can feel the phone move.
-    if (v !== 'off' && typeof DeviceMotionEvent?.requestPermission === 'function') {
-      DeviceMotionEvent.requestPermission().then((r) => { if (r === 'granted') apply(); }).catch(() => {});
+    if (v !== 'off' && !('DeviceMotionEvent' in window)) {
+      showNotice('Shake to roll is unavailable in this browser. Tap Roll or flick the table instead.');
+      return 'skip-render';
+    }
+    if (v !== 'off' && typeof window.DeviceMotionEvent.requestPermission === 'function') {
+      window.DeviceMotionEvent.requestPermission().then((r) => {
+        if (r === 'granted') apply();
+        else showNotice('Motion access was not allowed. Tap Roll or flick the table instead.');
+      }).catch(() => showNotice('Shake to roll could not start. Tap Roll or flick the table instead.'));
       return 'skip-render';
     }
     apply();

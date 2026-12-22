@@ -10,6 +10,8 @@ On iPhone or iPad, open the link in Safari, tap **Share**, then **Add to Home Sc
 
 ## Features
 
+Responsive update approved for release on 22 December 2026. Details are recorded in docs/DESIGN-AUDIT.md. Scott approved the iPhone mini and Mac mini experience; iPad verification and deferred accessibility work remain documented in DESIGN.md.
+
 ### Ways to play
 - **Classic**: 13 rounds. Fill every box on your scorecard and get the highest total.
 - **Rainbow**: 17 rounds with red, green and blue dice. It adds Red, Green and Blue Flush boxes and a Color Full House box.
@@ -53,12 +55,14 @@ On iPhone or iPad, open the link in Safari, tap **Share**, then **Add to Home Sc
 - **Family records** (🏆 button on the home screen): the best score for each mode, each player's games, wins and bests, and **9 badges** to earn, such as Five Alive, Top Shelf, Clean Sheet and Champion. Records are saved on each device.
 
 ### Comfort and access
-- Works one-handed on a small phone and scales up to a desktop. Every tap target is 44px or bigger.
-- **Portrait or landscape.** Turn the device sideways and the table and Roll button sit on the left with the scorecard on the right, all on one screen. The home screen splits the same way, and the welcome-back, pass and game-over screens keep their buttons in view.
+- Works one-handed on a small phone and scales up to a desktop. Large primary controls support touch play; remaining accessibility exceptions are recorded in DESIGN.md.
+- **Portrait or landscape.** Turn the device sideways and the table and Roll button sit on the left with the scorecard on the right, with the scorecard scrolling when needed. The home screen splits the same way, and the welcome-back, pass and game-over screens keep their buttons in view.
 - Rainbow dice show a **shape as well as a color** (red ▲, green ◆, blue ■) for colorblind players.
 - **Full 3D rolls on every device**, iPhone and iPad alike, even with the phone's Reduce Motion setting on. Anyone who wants less movement can turn on **Calm motion** in the Menu: the dice don't fly and there's no confetti, but the cup still rattles for about two seconds before the result appears.
 - Sound on/off switch in the Menu.
-- Saves the game in progress if the app gets closed.
+- Saves the game in progress if the app gets closed. New setup retains the old game until replacement is confirmed; saving failures explain what happened.
+- More game options holds Duplicate and Music, keeping setup focused on players and starting.
+- Wider menus and score comparisons keep return controls visible. Results put standings and replay first, with badge details available to expand.
 - Asks before ending a game.
 
 ---
@@ -76,4 +80,8 @@ No installs are needed beyond Node.js and Python 3, which most Macs already have
 - How to help: [`docs/FAMILY-GUIDE.md`](docs/FAMILY-GUIDE.md)
 - Notes for Claude Code: [`CLAUDE.md`](CLAUDE.md)
 
-*A private family project. Not affiliated with Hasbro or Electronic Arts.*
+*A family project released under the [MIT License](https://github.com/bearhenson/pass-and-roll/blob/main/LICENSE). Not affiliated with Hasbro or Electronic Arts.*
+
+## Local phone and iPad review
+
+Run npm run preview on the Mac, then open https://Scotts-MacBook-Air-2.local:8444/ on the same Wi-Fi. Keep the Mac awake. This uses the existing trusted development certificate and separate preview saves; it does not publish the game. See docs/LOCAL-HTTPS.md for details.

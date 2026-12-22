@@ -1,0 +1,834 @@
+[
+  {
+    "state": "home",
+    "id": "iphone-landscape",
+    "h": 375,
+    "hero": {
+      "bottom": 371,
+      "height": 359,
+      "left": 16,
+      "right": 365.765625,
+      "top": 12,
+      "width": 349.765625,
+      "x": 16,
+      "y": 12
+    },
+    "pageH": 809,
+    "pageW": 812,
+    "start": {
+      "bottom": 694.5,
+      "height": 58,
+      "left": 393.765625,
+      "right": 795.9921875,
+      "top": 636.5,
+      "width": 402.2265625,
+      "x": 393.765625,
+      "y": 636.5
+    },
+    "w": 812
+  },
+  {
+    "state": "home",
+    "id": "ipad-portrait",
+    "h": 1133,
+    "hero": {
+      "bottom": 238.6015625,
+      "height": 210.6015625,
+      "left": 108,
+      "right": 636,
+      "top": 28,
+      "width": 528,
+      "x": 108,
+      "y": 28
+    },
+    "pageH": 1133,
+    "pageW": 744,
+    "start": {
+      "bottom": 935.1015625,
+      "height": 58,
+      "left": 108,
+      "right": 636,
+      "top": 877.1015625,
+      "width": 528,
+      "x": 108,
+      "y": 877.1015625
+    },
+    "w": 744
+  },
+  {
+    "state": "home",
+    "id": "ipad-landscape",
+    "h": 744,
+    "hero": {
+      "bottom": 740,
+      "height": 728,
+      "left": 16,
+      "right": 515.0625,
+      "top": 12,
+      "width": 499.0625,
+      "x": 16,
+      "y": 12
+    },
+    "pageH": 809,
+    "pageW": 1133,
+    "start": {
+      "bottom": 694.5,
+      "height": 58,
+      "left": 543.0625,
+      "right": 1116.9921875,
+      "top": 636.5,
+      "width": 573.9296875,
+      "x": 543.0625,
+      "y": 636.5
+    },
+    "w": 1133
+  },
+  {
+    "state": "home",
+    "id": "macbook",
+    "h": 800,
+    "hero": {
+      "bottom": 796,
+      "height": 784,
+      "left": 146,
+      "right": 666.9296875,
+      "top": 12,
+      "width": 520.9296875,
+      "x": 146,
+      "y": 12
+    },
+    "pageH": 809,
+    "pageW": 1440,
+    "start": {
+      "bottom": 694.5,
+      "height": 58,
+      "left": 694.9296875,
+      "right": 1294,
+      "top": 636.5,
+      "width": 599.0703125,
+      "x": 694.9296875,
+      "y": 636.5
+    },
+    "w": 1440
+  },
+  {
+    "state": "classic-rolled",
+    "id": "iphone-portrait",
+    "controls": {
+      "bottom": 430.796875,
+      "height": 58,
+      "left": 16,
+      "right": 359,
+      "top": 372.796875,
+      "width": 343,
+      "x": 16,
+      "y": 372.796875
+    },
+    "h": 812,
+    "pageH": 892,
+    "pageW": 375,
+    "scoreScroll": 403,
+    "scorecard": {
+      "bottom": 847.59375,
+      "height": 402.796875,
+      "left": 16,
+      "right": 359,
+      "top": 444.796875,
+      "width": 343,
+      "x": 16,
+      "y": 444.796875
+    },
+    "table": {
+      "bottom": 366.796875,
+      "height": 257,
+      "left": 10,
+      "right": 365,
+      "top": 109.796875,
+      "width": 355,
+      "x": 10,
+      "y": 109.796875
+    },
+    "w": 375,
+    "note": "Initial geometry sampling during resize; use screenshots or settled Rainbow measurements for size conclusions."
+  },
+  {
+    "state": "classic-rolled",
+    "id": "iphone-short",
+    "controls": {
+      "bottom": 430.796875,
+      "height": 58,
+      "left": 16,
+      "right": 359,
+      "top": 372.796875,
+      "width": 343,
+      "x": 16,
+      "y": 372.796875
+    },
+    "h": 635,
+    "pageH": 864,
+    "pageW": 375,
+    "scoreScroll": 379,
+    "scorecard": {
+      "bottom": 819.7109375,
+      "height": 378.9140625,
+      "left": 16,
+      "right": 359,
+      "top": 440.796875,
+      "width": 343,
+      "x": 16,
+      "y": 440.796875
+    },
+    "table": {
+      "bottom": 366.796875,
+      "height": 257,
+      "left": 10,
+      "right": 365,
+      "top": 109.796875,
+      "width": 355,
+      "x": 10,
+      "y": 109.796875
+    },
+    "w": 375,
+    "note": "Initial geometry sampling during resize; use screenshots or settled Rainbow measurements for size conclusions."
+  },
+  {
+    "state": "classic-rolled",
+    "id": "iphone-landscape",
+    "controls": {
+      "bottom": 367,
+      "height": 58,
+      "left": 16,
+      "right": 410.609375,
+      "top": 309,
+      "width": 394.609375,
+      "x": 16,
+      "y": 309
+    },
+    "h": 375,
+    "pageH": 375,
+    "pageW": 812,
+    "scoreScroll": 359,
+    "scorecard": {
+      "bottom": 367,
+      "height": 359,
+      "left": 430.609375,
+      "right": 796,
+      "top": 8,
+      "width": 365.390625,
+      "x": 430.609375,
+      "y": 8
+    },
+    "table": {
+      "bottom": 305,
+      "height": 188.203125,
+      "left": 10,
+      "right": 416.609375,
+      "top": 116.796875,
+      "width": 406.609375,
+      "x": 10,
+      "y": 116.796875
+    },
+    "w": 812,
+    "note": "Initial geometry sampling during resize; use screenshots or settled Rainbow measurements for size conclusions."
+  },
+  {
+    "state": "classic-rolled",
+    "id": "iphone-landscape-short",
+    "controls": {
+      "bottom": 287,
+      "height": 58,
+      "left": 16,
+      "right": 410.609375,
+      "top": 229,
+      "width": 394.609375,
+      "x": 16,
+      "y": 229
+    },
+    "h": 295,
+    "pageH": 295,
+    "pageW": 812,
+    "scoreScroll": 314,
+    "scorecard": {
+      "bottom": 287,
+      "height": 279,
+      "left": 430.609375,
+      "right": 796,
+      "top": 8,
+      "width": 365.390625,
+      "x": 430.609375,
+      "y": 8
+    },
+    "table": {
+      "bottom": 225,
+      "height": 108.203125,
+      "left": 10,
+      "right": 416.609375,
+      "top": 116.796875,
+      "width": 406.609375,
+      "x": 10,
+      "y": 116.796875
+    },
+    "w": 812,
+    "note": "Initial geometry sampling during resize; use screenshots or settled Rainbow measurements for size conclusions."
+  },
+  {
+    "state": "classic-rolled",
+    "id": "ipad-portrait",
+    "controls": {
+      "bottom": 310.796875,
+      "height": 58,
+      "left": 108,
+      "right": 636,
+      "top": 252.796875,
+      "width": 528,
+      "x": 108,
+      "y": 252.796875
+    },
+    "h": 1133,
+    "pageH": 1133,
+    "pageW": 744,
+    "scoreScroll": 403,
+    "scorecard": {
+      "bottom": 727.59375,
+      "height": 402.796875,
+      "left": 108,
+      "right": 636,
+      "top": 324.796875,
+      "width": 528,
+      "x": 108,
+      "y": 324.796875
+    },
+    "table": {
+      "bottom": 246.796875,
+      "height": 108,
+      "left": 102,
+      "right": 642,
+      "top": 138.796875,
+      "width": 540,
+      "x": 102,
+      "y": 138.796875
+    },
+    "w": 744,
+    "note": "Initial geometry sampling during resize; use screenshots or settled Rainbow measurements for size conclusions."
+  },
+  {
+    "state": "classic-rolled",
+    "id": "ipad-landscape",
+    "controls": {
+      "bottom": 736,
+      "height": 58,
+      "left": 16,
+      "right": 577.28125,
+      "top": 678,
+      "width": 561.28125,
+      "x": 16,
+      "y": 678
+    },
+    "h": 744,
+    "pageH": 744,
+    "pageW": 1133,
+    "scoreScroll": 728,
+    "scorecard": {
+      "bottom": 736,
+      "height": 728,
+      "left": 597.28125,
+      "right": 1117,
+      "top": 8,
+      "width": 519.71875,
+      "x": 597.28125,
+      "y": 8
+    },
+    "table": {
+      "bottom": 674,
+      "height": 549.203125,
+      "left": 10,
+      "right": 583.28125,
+      "top": 124.796875,
+      "width": 573.28125,
+      "x": 10,
+      "y": 124.796875
+    },
+    "w": 1133,
+    "note": "Initial geometry sampling during resize; use screenshots or settled Rainbow measurements for size conclusions."
+  },
+  {
+    "state": "classic-rolled",
+    "id": "macbook",
+    "controls": {
+      "bottom": 792,
+      "height": 58,
+      "left": 146,
+      "right": 731.6875,
+      "top": 734,
+      "width": 585.6875,
+      "x": 146,
+      "y": 734
+    },
+    "h": 800,
+    "pageH": 800,
+    "pageW": 1440,
+    "scoreScroll": 784,
+    "scorecard": {
+      "bottom": 792,
+      "height": 784,
+      "left": 751.6875,
+      "right": 1294,
+      "top": 8,
+      "width": 542.3125,
+      "x": 751.6875,
+      "y": 8
+    },
+    "table": {
+      "bottom": 730,
+      "height": 605.203125,
+      "left": 140,
+      "right": 737.6875,
+      "top": 124.796875,
+      "width": 597.6875,
+      "x": 140,
+      "y": 124.796875
+    },
+    "w": 1440,
+    "note": "Initial geometry sampling during resize; use screenshots or settled Rainbow measurements for size conclusions."
+  },
+  {
+    "state": "rainbow-4players",
+    "id": "iphone-portrait",
+    "controls": {
+      "bottom": 467.796875,
+      "height": 58,
+      "left": 16,
+      "right": 359,
+      "top": 409.796875,
+      "width": 343,
+      "x": 16,
+      "y": 409.796875
+    },
+    "pageH": 1008,
+    "pageW": 375,
+    "scoreScroll": 498,
+    "scorecard": {
+      "bottom": 980.046875,
+      "height": 498.25,
+      "left": 16,
+      "right": 359,
+      "top": 481.796875,
+      "width": 343,
+      "x": 16,
+      "y": 481.796875
+    },
+    "small": [],
+    "table": {
+      "bottom": 403.796875,
+      "height": 257,
+      "left": 10,
+      "right": 365,
+      "top": 146.796875,
+      "width": 355,
+      "x": 10,
+      "y": 146.796875
+    },
+    "viewport": {
+      "h": 812,
+      "w": 375
+    }
+  },
+  {
+    "state": "rainbow-4players",
+    "id": "iphone-short",
+    "controls": {
+      "bottom": 467.796875,
+      "height": 58,
+      "left": 16,
+      "right": 359,
+      "top": 409.796875,
+      "width": 343,
+      "x": 16,
+      "y": 409.796875
+    },
+    "pageH": 988,
+    "pageW": 375,
+    "scoreScroll": 482,
+    "scorecard": {
+      "bottom": 960.125,
+      "height": 482.328125,
+      "left": 16,
+      "right": 359,
+      "top": 477.796875,
+      "width": 343,
+      "x": 16,
+      "y": 477.796875
+    },
+    "small": [],
+    "table": {
+      "bottom": 403.796875,
+      "height": 257,
+      "left": 10,
+      "right": 365,
+      "top": 146.796875,
+      "width": 355,
+      "x": 10,
+      "y": 146.796875
+    },
+    "viewport": {
+      "h": 635,
+      "w": 375
+    }
+  },
+  {
+    "state": "rainbow-4players",
+    "id": "iphone-landscape",
+    "controls": {
+      "bottom": 367,
+      "height": 58,
+      "left": 16,
+      "right": 410.609375,
+      "top": 309,
+      "width": 394.609375,
+      "x": 16,
+      "y": 309
+    },
+    "pageH": 375,
+    "pageW": 812,
+    "scoreScroll": 402,
+    "scorecard": {
+      "bottom": 367,
+      "height": 359,
+      "left": 430.609375,
+      "right": 796,
+      "top": 8,
+      "width": 365.390625,
+      "x": 430.609375,
+      "y": 8
+    },
+    "small": [],
+    "table": {
+      "bottom": 305,
+      "height": 188.203125,
+      "left": 10,
+      "right": 416.609375,
+      "top": 116.796875,
+      "width": 406.609375,
+      "x": 10,
+      "y": 116.796875
+    },
+    "viewport": {
+      "h": 375,
+      "w": 812
+    }
+  },
+  {
+    "state": "rainbow-4players",
+    "id": "iphone-landscape-short",
+    "controls": {
+      "bottom": 287,
+      "height": 58,
+      "left": 16,
+      "right": 410.609375,
+      "top": 229,
+      "width": 394.609375,
+      "x": 16,
+      "y": 229
+    },
+    "pageH": 295,
+    "pageW": 812,
+    "scoreScroll": 402,
+    "scorecard": {
+      "bottom": 287,
+      "height": 279,
+      "left": 430.609375,
+      "right": 796,
+      "top": 8,
+      "width": 365.390625,
+      "x": 430.609375,
+      "y": 8
+    },
+    "small": [
+      {
+        "h": 36.49882507324219,
+        "label": "Die 1: 3, green. Tap to hold",
+        "w": 41.10845947265625
+      },
+      {
+        "h": 36.5777587890625,
+        "label": "Die 2: 4, red. Tap to hold",
+        "w": 40.03416442871094
+      },
+      {
+        "h": 36.13410186767578,
+        "label": "Die 3: 3, blue. Tap to hold",
+        "w": 39.367279052734375
+      },
+      {
+        "h": 36.56846618652344,
+        "label": "Die 4: 3, red. Tap to hold",
+        "w": 40.37408447265625
+      },
+      {
+        "h": 36.04706573486328,
+        "label": "Die 5: 2, blue. Tap to hold",
+        "w": 40.96453857421875
+      },
+      {
+        "h": 46.739990234375,
+        "label": "Roll the dice",
+        "w": 41.82000732421875
+      }
+    ],
+    "table": {
+      "bottom": 225,
+      "height": 108.203125,
+      "left": 10,
+      "right": 416.609375,
+      "top": 116.796875,
+      "width": 406.609375,
+      "x": 10,
+      "y": 116.796875
+    },
+    "viewport": {
+      "h": 295,
+      "w": 812
+    }
+  },
+  {
+    "state": "rainbow-4players",
+    "id": "ipad-portrait",
+    "controls": {
+      "bottom": 549.796875,
+      "height": 58,
+      "left": 108,
+      "right": 636,
+      "top": 491.796875,
+      "width": 528,
+      "x": 108,
+      "y": 491.796875
+    },
+    "pageH": 1133,
+    "pageW": 744,
+    "scoreScroll": 489,
+    "scorecard": {
+      "bottom": 1052.765625,
+      "height": 488.96875,
+      "left": 108,
+      "right": 636,
+      "top": 563.796875,
+      "width": 528,
+      "x": 108,
+      "y": 563.796875
+    },
+    "small": [],
+    "table": {
+      "bottom": 485.796875,
+      "height": 347,
+      "left": 102,
+      "right": 642,
+      "top": 138.796875,
+      "width": 540,
+      "x": 102,
+      "y": 138.796875
+    },
+    "viewport": {
+      "h": 1133,
+      "w": 744
+    }
+  },
+  {
+    "state": "rainbow-4players",
+    "id": "ipad-landscape",
+    "controls": {
+      "bottom": 736,
+      "height": 58,
+      "left": 16,
+      "right": 577.28125,
+      "top": 678,
+      "width": 561.28125,
+      "x": 16,
+      "y": 678
+    },
+    "pageH": 744,
+    "pageW": 1133,
+    "scoreScroll": 728,
+    "scorecard": {
+      "bottom": 736,
+      "height": 728,
+      "left": 597.28125,
+      "right": 1117,
+      "top": 8,
+      "width": 519.71875,
+      "x": 597.28125,
+      "y": 8
+    },
+    "small": [],
+    "table": {
+      "bottom": 674,
+      "height": 549.203125,
+      "left": 10,
+      "right": 583.28125,
+      "top": 124.796875,
+      "width": 573.28125,
+      "x": 10,
+      "y": 124.796875
+    },
+    "viewport": {
+      "h": 744,
+      "w": 1133
+    }
+  },
+  {
+    "state": "rainbow-4players",
+    "id": "macbook",
+    "controls": {
+      "bottom": 792,
+      "height": 58,
+      "left": 146,
+      "right": 731.6875,
+      "top": 734,
+      "width": 585.6875,
+      "x": 146,
+      "y": 734
+    },
+    "pageH": 800,
+    "pageW": 1440,
+    "scoreScroll": 784,
+    "scorecard": {
+      "bottom": 792,
+      "height": 784,
+      "left": 751.6875,
+      "right": 1294,
+      "top": 8,
+      "width": 542.3125,
+      "x": 751.6875,
+      "y": 8
+    },
+    "small": [],
+    "table": {
+      "bottom": 730,
+      "height": 605.203125,
+      "left": 140,
+      "right": 737.6875,
+      "top": 124.796875,
+      "width": 597.6875,
+      "x": 140,
+      "y": 124.796875
+    },
+    "viewport": {
+      "h": 800,
+      "w": 1440
+    }
+  },
+  {
+    "state": "rainbow-4players",
+    "id": "ipad-split",
+    "controls": {
+      "bottom": 531.796875,
+      "height": 58,
+      "left": 16,
+      "right": 491,
+      "top": 473.796875,
+      "width": 475,
+      "x": 16,
+      "y": 473.796875
+    },
+    "pageH": 1063,
+    "pageW": 507,
+    "scoreScroll": 489,
+    "scorecard": {
+      "bottom": 1034.765625,
+      "height": 488.96875,
+      "left": 16,
+      "right": 491,
+      "top": 545.796875,
+      "width": 475,
+      "x": 16,
+      "y": 545.796875
+    },
+    "small": [],
+    "table": {
+      "bottom": 467.796875,
+      "height": 341,
+      "left": 10,
+      "right": 497,
+      "top": 126.796875,
+      "width": 487,
+      "x": 10,
+      "y": 126.796875
+    },
+    "viewport": {
+      "h": 744,
+      "w": 507
+    }
+  },
+  {
+    "state": "rainbow-4players",
+    "id": "small-reflow",
+    "controls": {
+      "bottom": 431.796875,
+      "height": 58,
+      "left": 16,
+      "right": 304,
+      "top": 373.796875,
+      "width": 288,
+      "x": 16,
+      "y": 373.796875
+    },
+    "pageH": 1004,
+    "pageW": 320,
+    "scoreScroll": 534,
+    "scorecard": {
+      "bottom": 975.8515625,
+      "height": 534.0546875,
+      "left": 16,
+      "right": 304,
+      "top": 441.796875,
+      "width": 288,
+      "x": 16,
+      "y": 441.796875
+    },
+    "small": [
+      {
+        "h": 74.796875,
+        "label": "Score 0 in Ones",
+        "w": 39
+      },
+      {
+        "h": 74.796875,
+        "label": "Score 2 in Twos",
+        "w": 39
+      },
+      {
+        "h": 74.796875,
+        "label": "Score 9 in Threes",
+        "w": 39
+      },
+      {
+        "h": 74.796875,
+        "label": "Score 4 in Fours",
+        "w": 39
+      },
+      {
+        "h": 74.796875,
+        "label": "Score 0 in Fives",
+        "w": 39
+      },
+      {
+        "h": 74.796875,
+        "label": "Score 0 in Sixes",
+        "w": 39
+      }
+    ],
+    "table": {
+      "bottom": 367.796875,
+      "height": 221,
+      "left": 10,
+      "right": 310,
+      "top": 146.796875,
+      "width": 300,
+      "x": 10,
+      "y": 146.796875
+    },
+    "viewport": {
+      "h": 568,
+      "w": 320
+    }
+  }
+]

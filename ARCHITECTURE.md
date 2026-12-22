@@ -46,3 +46,9 @@ None to run it. Node's built-in test runner runs the tests (`npm test`), and Pyt
 ## Related projects
 
 Liar's Dice copied Pass & Roll's dice, physics, sounds and look. It never changes Pass & Roll; fixes are copied across by hand.
+
+## Local device preview
+
+npm run preview runs tools/serve.py, a Python standard-library HTTPS server on port 8444. It reads the public file list from sw.js and exposes only those files plus sw.js through a temporary directory whose links follow local edits. Hidden paths, traversal and links outside the project are rejected. Documentation, Git metadata, tests, tools and audit fixtures are excluded.
+
+The server reuses the existing Mac development certificate outside the repository; it does not change game hosting or add runtime dependencies. Certificate material is excluded by .gitignore. tools/test-preview.py checks the public-file boundary. See docs/LOCAL-HTTPS.md and decision 0004.
