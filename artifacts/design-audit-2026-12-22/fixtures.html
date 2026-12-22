@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pass & Roll audit fixtures</title>
+<style>body{font:18px system-ui;max-width:700px;margin:40px auto;padding:20px}button{font:inherit;padding:16px;margin:12px 0;display:block}p{line-height:1.5}</style>
+<h1>Local audit fixtures</h1><p>Synthetic test data for the isolated 127.0.0.1:8013 audit origin. These buttons replace that origin's test game. They do not affect the published game or its saves.</p>
+<button data-mode="classic">Load Classic final turn</button><button data-mode="rainbow">Load Rainbow final turn</button><p><a href="app-text200.html">Open the actual app with 200% root text</a></p>
+<script type="module">
+import {createGame} from '/src/engine/game.js';
+import {categoriesFor} from '/src/engine/scoring.js';
+const names=['Alexandrianna','Christopher','Grandma Henson','Scott'];
+const values={ones:3,twos:6,threes:9,fours:12,fives:15,sixes:18,threeKind:24,fourKind:25,fullHouse:25,smallStraight:30,largeStraight:40,fiveKind:50,chance:20,redFlush:35,greenFlush:35,blueFlush:35,colorFullHouse:15};
+for(const button of document.querySelectorAll('button')) button.onclick=()=>{
+  if(location.origin!=='http://127.0.0.1:8013') { alert('Audit fixtures run only on the isolated http://127.0.0.1:8013 preview.'); return; }
+  const mode=button.dataset.mode;
+  const game=createGame({mode,playerNames:names});
+  for(const [i,p] of game.players.entries()) for(const c of categoriesFor(mode).all) p.scores[c]=values[c]+(c==='chance'?i:0);
+  game.current=3; game.round=game.rounds; game.rollsLeft=2; game.players[3].scores.chance=null;
+  game.dice=[2,3,4,5,6].map((value,i)=>({value,color:mode==='rainbow'?['red','green','blue'][i%3]:null,held:false}));
+  if(game.over || Object.values(game.players[3].scores).filter(v=>v===null).length!==1 || game.dice.length!==5) throw Error('Invalid audit fixture');
+  const players=names.map((name,i)=>({name,emoji:['🦊','🐻','🐼','🐸'][i]}));
+  localStorage.setItem('passandroll.game.v2',JSON.stringify({game,seats:players}));
+  localStorage.removeItem('passandroll.records.v1');
+  localStorage.setItem('passandroll.setup.v2',JSON.stringify({mode,players,duplicate:false}));
+  location.href='/';
+};
+</script></html>

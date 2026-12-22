@@ -61,3 +61,9 @@ Scott's hosting strategy applies (Notion: Project Docs › Notion Claude Project
 5. A desktop app: an installable web app first; otherwise Swift (Mac) or Tauri (Mac and Windows), shipped on GitHub Releases and signed before it goes beyond Scott.
 
 Keep the "This project" line current when the host changes.
+
+## Local device review
+
+Use npm run preview for iPhone/iPad testing from this Mac. It serves the checked-out game's public offline assets over HTTPS on port 8444 using the existing certificate in ~/Library/Application Support/Earthword Preview/. Open https://Scotts-MacBook-Air-2.local:8444/ on devices on the same Wi-Fi and keep the Mac awake.
+
+Read docs/LOCAL-HTTPS.md before restarting or handing off the preview. Keep certificate material outside Git; do not change trust settings or regenerate the CA. This preview does not publish the game. Scott completed his iPhone mini/Mac mini review and authorized publication of the current responsive iteration on 22 December 2026. Future changes still follow the project review workflow; the dedicated accessibility work remains deferred.

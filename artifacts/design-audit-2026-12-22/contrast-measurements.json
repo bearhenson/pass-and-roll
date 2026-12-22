@@ -1,0 +1,58 @@
+[
+  {
+    "label": "Enabled zero score",
+    "foreground": "#b4adbf",
+    "background": "#ffffff",
+    "ratio": 2.17,
+    "target": 3,
+    "passes": false
+  },
+  {
+    "label": "Muted tile labels",
+    "foreground": "#7a748f",
+    "background": "#ffffff",
+    "ratio": 4.45,
+    "target": 4.5,
+    "passes": false
+  },
+  {
+    "label": "Bonus progress",
+    "foreground": "#7a748f",
+    "background": "#fffaf0",
+    "ratio": 4.27,
+    "target": 4.5,
+    "passes": false
+  },
+  {
+    "label": "White text on orange seat",
+    "foreground": "#ffffff",
+    "background": "#ff8a3d",
+    "ratio": 2.35,
+    "target": 3,
+    "passes": false
+  },
+  {
+    "label": "White text on teal seat",
+    "foreground": "#ffffff",
+    "background": "#14c2ae",
+    "ratio": 2.24,
+    "target": 3,
+    "passes": false
+  },
+  {
+    "label": "Yellow focus on white",
+    "foreground": "#ffc83d",
+    "background": "#ffffff",
+    "ratio": 1.55,
+    "target": 3,
+    "passes": false
+  },
+  {
+    "label": "Normal ink on paper",
+    "foreground": "#26223f",
+    "background": "#fffaf0",
+    "ratio": 14.59,
+    "target": 4.5,
+    "passes": true
+  }
+]

@@ -127,14 +127,14 @@ export class DiceTable {
     const box = this.el.parentElement;
     const cap = box?.classList.contains('table-wrap') && getComputedStyle(box).getPropertyValue('--fit').trim() === '1'
       ? box.clientHeight : 0;
-    let size = Math.round(Math.max(40, Math.min(66, w / (this.compact ? 6 : 7.2))));
+    let size = Math.round(Math.max(this.compact ? 26 : 40, Math.min(66, w / (this.compact ? 6 : 7.2))));
     let trayH; let railH;
     for (;;) {
       trayH = Math.round(this.compact ? size * 2.4 : Math.max(size * 3.1, Math.min(w * 0.5, 250)));
       railH = this.hasRail ? Math.round(size * 1.4) : 0;
       if (!cap) break;
-      trayH = Math.min(trayH, Math.floor((cap - 22) / 0.95 - railH));
-      if (trayH >= size * 2.7 || size <= 30) break;
+      trayH = Math.max(size * 2.7, Math.min(trayH, Math.floor((cap - 22) / 0.95 - railH)));
+      if (trayH <= Math.floor((cap - 22) / 0.95 - railH) || size <= 40) break;
       size -= 1;
     }
     this.size = size; this.trayH = trayH; this.railH = railH;
@@ -153,6 +153,16 @@ export class DiceTable {
       for (const d of this.dice) if (!d.held) { d.y *= k; if (d.home) d.home.y *= k; }
     }
     for (const d of this.dice) if (d.held) Object.assign(d, this.railSpot(this.dice.indexOf(d)));
+    if (oldW && !this.busy && !this.allInCup) {
+      const placed = [];
+      this.dice.forEach((d, i) => {
+        if (d.held) return;
+        const spot = this.freeSpot(i, d, placed);
+        Object.assign(d, { x: spot.x, y: spot.y });
+        if (d.home) Object.assign(d.home, { x: d.x, y: d.y });
+        placed.push(d);
+      });
+    }
     if (this.cupEl) {
       // Resting spot: the right end of the rail. Rolling spot: front and center of the tray.
       const cw = this.size * 1.7; const ch = this.size * 1.9;
@@ -429,14 +439,15 @@ export class DiceTable {
         const ax = qRotate(d.q, [1, 0, 0]);
         d.home = { x: d.x, y: d.y, yaw: Math.atan2(ax[1], ax[0]) };
       });
-      this.draw();
+      this.busy = false;
+      this.layout();
     };
     const end = frames[frames.length - 1];
     if (reducedMotion()) {
       idx.forEach((i, k) => {
         Object.assign(this.dice[i], { x: end[k].x, y: end[k].y, z: 0, q: end[k].q });
       });
-      reveal(); finish(); this.onHit(0.5); this.busy = false;
+      reveal(); finish(); this.onHit(0.5);
       return Promise.resolve();
     }
 
@@ -461,7 +472,7 @@ export class DiceTable {
         while (nextHit < hits.length && hits[nextHit].t <= t) this.onHit(hits[nextHit++].strength);
         if (f === 0 || cup) reveal();
 
-        if (f === frames.length - 1) { this.draw(); finish(); this.busy = false; resolve(); return; }
+        if (f === frames.length - 1) { finish(); resolve(); return; }
         this.draw();
         this.anim = requestAnimationFrame(frame);
       };

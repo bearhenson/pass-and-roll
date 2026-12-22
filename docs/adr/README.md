@@ -7,6 +7,8 @@ Short notes on the big choices in Pass & Roll: what we decided, why, and what it
 | 0001 | `0001-offline-no-build.md`: offline first, with no build step or packages | Accepted |
 | 0002 | `0002-rules-doc-and-pure-engine.md`: `docs/RULES.md` is the source of truth, and the engine stays pure | Accepted |
 | 0003 | `0003-original-name-and-art.md`: our own name and art, not the original game's | Accepted |
+| 0004 | `0004-local-https.md`: trusted local HTTPS device review with public assets only | Accepted |
+| 0005 | `0005-mit-license.md`: MIT License, copyright 2026 Scott Henson | Accepted |
 
 ## Writing a new one
 
