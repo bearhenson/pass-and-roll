@@ -58,9 +58,13 @@ Everything in Classic, plus colored dice and four extra lower boxes.
 
 Open questions to check on the iPad:
 - 🔍 Is Color Full House worth 15 or 35? (Published guides disagree.)
+  - Answer: 15
 - 🔍 Do 5 dice of the same color count as a Color Full House?
+  - Answer: No, they are worth 35 points
 - 🔍 Is there any extra bonus for 5 of a kind that are also all one color?
+  - Answer:  Needs investigation
 - 🔍 Does the Joker rule apply to the color boxes?
+  - Answer: Yes
 - 🔍 What order are the boxes listed in on the iPad scorecard?
 
 Tip: take photos of the iPad's scorecard and help screens and put them in `docs/reference/`. Then Claude can read them.
