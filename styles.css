@@ -134,6 +134,8 @@ h1, h2, p { margin: 0; }
   font-size: clamp(2.6rem, 12vw, 3.6rem); font-weight: 900; letter-spacing: -1px; line-height: 1;
   text-shadow: 0 4px 0 rgba(0,0,0,.25);
 }
+.wordmark { display: inline-flex; align-items: center; gap: .12em; }
+.logo-cup { width: 1.05em; height: 1.05em; flex: none; overflow: visible; filter: drop-shadow(0 3px 0 rgba(0,0,0,.25)); }
 .slogan { margin-top: 6px; color: var(--sun); font-size: clamp(.95rem, 3.6vw, 1.15rem); font-weight: 800; white-space: nowrap; }
 .tagline { margin-top: 10px; color: #d9d3f5; font-size: 1.02rem; }
 

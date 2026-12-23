@@ -30,6 +30,6 @@ Read `~/Projects/DESIGN-STANDARD.md`. Its master is Project Docs, Project = All 
 ## Project locations
 
 - Mac checkout: `~/Projects/Pass and Roll`
-- GitHub: https://github.com/bearhenson/pass-and-roll
-- Published game: https://bearhenson.github.io/pass-and-roll/
+- GitHub: https://github.com/bearhenson/rattle
+- Published game: https://bearhenson.github.io/rattle/
 - Notion: Project Docs, Project = Pass and Roll, Path = each Markdown file's relative path.

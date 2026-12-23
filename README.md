@@ -2,7 +2,9 @@
 
 Our family's pass-and-play dice game. It was called Pass & Roll until December 2026. It runs on phones, tablets and computers, and **works offline** once it's been opened (trains, planes, vacations).
 
-**▶ Play it: https://bearhenson.github.io/pass-and-roll/**
+**▶ Play it: https://bearhenson.github.io/rattle/**
+
+The old pass-and-roll link no longer works. If your home screen icon still says Pass & Roll, delete it and add Rattle from the link above.
 
 On iPhone or iPad, open the link in Safari, tap **Share**, then **Add to Home Screen**. When the home screen says **"✓ Ready to play without internet"**, it's saved for offline play. On a computer, Chrome and Edge offer **Install app**.
 
@@ -49,7 +51,7 @@ Responsive update approved for release on 22 December 2026. Details are recorded
 - **Everyone's scorecards** in the Menu, or tap a player at the top.
 
 ### Family
-- **Rattle** is the name on the home screen, with "Shake up game night." under it. The app icon is the plum dice cup with a die coming out.
+- **Rattle** is the name on the home screen: the plum dice cup logo next to the title, with "Shake up game night." under it. The app icon and browser tab icon are the same cup with a die coming out.
 - Each player picks an animal (tap it to change) and gets their own color.
 - A **Pass to…** screen between people's turns. It's skipped when the same person is still holding the device, such as in a solo game against computers.
 - **Game over podium** with medals and counting-up scores.
@@ -81,7 +83,7 @@ No installs are needed beyond Node.js and Python 3, which most Macs already have
 - How to help: [`docs/FAMILY-GUIDE.md`](docs/FAMILY-GUIDE.md)
 - Notes for Claude Code: [`CLAUDE.md`](CLAUDE.md)
 
-*A family project released under the [MIT License](https://github.com/bearhenson/pass-and-roll/blob/main/LICENSE). Not affiliated with Hasbro or Electronic Arts.*
+*A family project released under the [MIT License](https://github.com/bearhenson/rattle/blob/main/LICENSE). Not affiliated with Hasbro or Electronic Arts.*
 
 ## Local phone and iPad review
 

@@ -4,7 +4,7 @@ How the game is put together, as of 17 December 2026. The README describes every
 
 ## The big picture
 
-Rattle (called Pass & Roll until December 2026) is a pass-and-play dice game for 1 to 4 players on one device. It's a static web app (plain HTML, CSS and JavaScript ES modules, no build step or packages) that works offline once opened. Its code is in the public repo `bearhenson/pass-and-roll`, and GitHub Pages serves `main` at https://bearhenson.github.io/pass-and-roll/ (Tier 0), so anything merged to `main` goes live.
+Rattle (called Pass & Roll until December 2026) is a pass-and-play dice game for 1 to 4 players on one device. It's a static web app (plain HTML, CSS and JavaScript ES modules, no build step or packages) that works offline once opened. Its code is in the public repo `bearhenson/rattle`, and GitHub Pages serves `main` at https://bearhenson.github.io/rattle/ (Tier 0), so anything merged to `main` goes live.
 
 ## Layers
 
