@@ -10,7 +10,7 @@ This preview follows the Mac's current checkout, including main after a release.
 
 ## Starting and stopping
 
-From the Pass and Roll project folder, run:
+From the Rattle project folder (`~/Projects/Rattle`), run:
 
 ```sh
 npm run preview
