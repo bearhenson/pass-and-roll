@@ -1,4 +1,4 @@
-/* Pass & Roll: game-night look.
+/* Rattle: game-night look.
    A deep evening backdrop, a felt dice table with a wooden rim, warm paper cards,
    chunky friendly buttons, and one bright color per player seat. */
 
@@ -127,18 +127,14 @@ h1, h2, p { margin: 0; }
 .hero.small { margin: 30px 0 22px; }
 .home:not(.resume-home) .hero { display: flex; align-items: center; justify-content: center; gap: 12px; }
 .home:not(.resume-home) .toy { width: 140px; flex: 0 0 140px; margin: 0; }
-.home:not(.resume-home) .wordmark { font-size: clamp(1.65rem, 7vw, 2.5rem); white-space: nowrap; }
+.home:not(.resume-home) .wordmark { font-size: clamp(2.3rem, 11vw, 3.4rem); white-space: nowrap; }
+.home:not(.resume-home) .title { text-align: left; }
 .toy { margin: 0 auto -6px; max-width: 360px; cursor: pointer; }
 .wordmark {
   font-size: clamp(2.6rem, 12vw, 3.6rem); font-weight: 900; letter-spacing: -1px; line-height: 1;
   text-shadow: 0 4px 0 rgba(0,0,0,.25);
 }
-.wordmark em {
-  font-style: normal; display: inline-grid; place-items: center; vertical-align: .08em;
-  width: .9em; height: .9em; border-radius: .2em; font-size: .7em;
-  background: var(--sun); color: var(--sun-ink); transform: rotate(-10deg);
-  box-shadow: 0 .08em 0 var(--sun-deep); text-shadow: none;
-}
+.slogan { margin-top: 6px; color: var(--sun); font-size: clamp(.95rem, 3.6vw, 1.15rem); font-weight: 800; white-space: nowrap; }
 .tagline { margin-top: 10px; color: #d9d3f5; font-size: 1.02rem; }
 
 .panel {
@@ -604,7 +600,8 @@ details[open] .chev { transform: rotate(90deg); }
   }
   .home:not(.resume-home) .hero { flex-direction: column; }
   .home:not(.resume-home) .toy { width: 100%; flex: 0 0 auto; max-width: 360px; }
-  .home:not(.resume-home) .wordmark { font-size: clamp(2rem, 5vw, 3.6rem); }
+  .home:not(.resume-home) .wordmark { font-size: clamp(2.4rem, 6vw, 4rem); }
+  .home:not(.resume-home) .title { text-align: center; }
   #setup-body { padding-bottom: 12px; }
   /* The "welcome back" screen is one short column, centered, so Keep playing is always in view. */
   .home.resume-home { display: block; max-width: 520px; margin: 0 auto; }

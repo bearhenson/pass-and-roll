@@ -1,6 +1,6 @@
-# Pass & Roll 🎲
+# Rattle 🎲
 
-Our family's pass-and-play dice game. It runs on phones, tablets and computers, and **works offline** once it's been opened (trains, planes, vacations).
+Our family's pass-and-play dice game. It was called Pass & Roll until December 2026. It runs on phones, tablets and computers, and **works offline** once it's been opened (trains, planes, vacations).
 
 **▶ Play it: https://bearhenson.github.io/pass-and-roll/**
 
@@ -49,6 +49,7 @@ Responsive update approved for release on 22 December 2026. Details are recorded
 - **Everyone's scorecards** in the Menu, or tap a player at the top.
 
 ### Family
+- **Rattle** is the name on the home screen, with "Shake up game night." under it. The app icon is the plum dice cup with a die coming out.
 - Each player picks an animal (tap it to change) and gets their own color.
 - A **Pass to…** screen between people's turns. It's skipped when the same person is still holding the device, such as in a solo game against computers.
 - **Game over podium** with medals and counting-up scores.

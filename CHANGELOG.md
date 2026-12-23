@@ -2,6 +2,13 @@
 
 Changes players can see, newest first, in the [Keep a Changelog](https://keepachangelog.com) style, starting from the repo's git history. When you ship a change players will notice, add a line under today's date (start the section if it isn't there).
 
+## Unreleased
+
+### Changed
+
+- The game is now called **Rattle**, with "Shake up game night." under the title on the home screen.
+- New app icon: the plum dice cup with an ivory die coming out, on the night background.
+
 ## 2026-12-22
 
 Scott approved publication after reviewing the update on his iPhone mini and Mac mini. iPad verification remains pending.

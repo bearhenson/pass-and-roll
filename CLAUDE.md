@@ -1,4 +1,4 @@
-# Pass & Roll: notes for Claude
+# Rattle: notes for Claude
 
 ## What this is
 A family pass-and-play dice game that recreates the 2010 EA iPad game the Henson family played on a dedicated iPad mini. It has 1 to 4 players on one device, with **Classic** and **Rainbow** modes. It must run on any phone, tablet or computer, and **must work offline** (trains, planes, vacations).
@@ -16,7 +16,7 @@ Several family members of different skill levels build this together with Claude
 - **Tests must pass:** `npm test` (Node's built-in test runner). Add a test for every scoring rule or bug fix.
 - **Pass-and-play UX matters most:** big tap targets (44px or more), readable at arm's length, works one-handed in portrait on a small phone (iPhone SE width, 375px) up to a desktop. The full 3D roll plays on every device; movement is turned down only by the game's own **Calm motion** switch in the Menu, not the phone's Reduce Motion setting.
 - **Keep `README.md` current.** Every change that adds, removes or changes a feature also updates the Features list in `README.md`, in the same commit.
-- **Don't use the trademarked name, logo, or artwork** of the original game in anything we publish. In code and the UI, the 50-point box is "5 of a Kind". The app's name is "Pass & Roll" (a working title the family can change).
+- **Don't use the trademarked name, logo, or artwork** of the original game in anything we publish. In code and the UI, the 50-point box is "5 of a Kind". The app's name is "Rattle" (it was "Pass & Roll" until December 2026; the repo, web address, Mac folder and saved-game keys keep the old name so nothing breaks).
 
 ## Map
 - `index.html`, `styles.css`: the page and its look

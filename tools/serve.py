@@ -40,7 +40,7 @@ def main():
         handler = partial(SimpleHTTPRequestHandler, directory=str(directory))
         with ThreadingHTTPServer(('0.0.0.0', 8444), handler) as server:
             server.socket = context.wrap_socket(server.socket, server_side=True)
-            print('Pass & Roll: https://Scotts-MacBook-Air-2.local:8444/ (Ctrl-C to stop)', flush=True)
+            print('Rattle: https://Scotts-MacBook-Air-2.local:8444/ (Ctrl-C to stop)', flush=True)
             try:
                 server.serve_forever()
             except KeyboardInterrupt:

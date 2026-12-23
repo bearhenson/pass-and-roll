@@ -1,6 +1,6 @@
 {
-  "name": "Pass & Roll",
-  "short_name": "Pass & Roll",
+  "name": "Rattle",
+  "short_name": "Rattle",
   "description": "Our family's pass-and-play dice game.",
   "start_url": "./",
   "display": "standalone",

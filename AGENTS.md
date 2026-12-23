@@ -1,4 +1,4 @@
-# Pass & Roll: Codex entry point
+# Rattle: Codex entry point
 
 Read `CLAUDE.md` before working: its project constraints, code map, Notion sync and family review workflow apply to Codex too. Use one assistant at a time on this checkout.
 
