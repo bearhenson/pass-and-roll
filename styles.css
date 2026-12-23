@@ -148,6 +148,21 @@ h1, h2, p { margin: 0; }
 .wordmark .jig { animation: jiggle .5s ease-in-out calc(.25s + var(--i) * .05s) 2; }
 .logo-cup-body { transform-box: view-box; transform-origin: 50% 80%; animation: cupShake .25s ease-in-out .2s 4; }
 .logo-arcs { animation: arcPulse 1s ease-out .2s 1 both; }
+/* Tap the title to roll the logo: the cup rattles, the die flips up out of it and lands on a new number. */
+.wordmark.logo-still:not(.logo-rolling) :is(.jig, .logo-cup-body, .logo-arcs) { animation: none; }
+.wordmark[data-action] { cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.logo-die { transform-box: view-box; transform-origin: 52px 30px; }
+.wordmark.logo-rolling .logo-cup-body { animation: cupRattle .8s ease-in-out, cupTip .45s ease-in-out .8s; }
+.wordmark.logo-rolling .logo-die { animation: dieRattle .8s ease-in-out, dieToss .9s cubic-bezier(.3,.0,.4,1) .8s; }
+.wordmark.logo-rolling .logo-arcs { animation: arcFlash .8s ease-in-out; }
+.wordmark.logo-rolling .jig { animation: jiggle .45s ease-in-out calc(.1s + var(--i) * .04s) 3; }
+@keyframes cupRattle { 0%, 100% { transform: rotate(0); } 12%, 37%, 62%, 87% { transform: rotate(-9deg) translateY(-2px); } 25%, 50%, 75% { transform: rotate(9deg) translateY(1px); } }
+@keyframes cupTip { 0%, 100% { transform: rotate(0); } 40% { transform: rotate(-22deg); } }
+@keyframes dieRattle { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-4px, 3px) rotate(-12deg); } 50% { transform: translate(3px, 5px) rotate(10deg); } 75% { transform: translate(-2px, 2px) rotate(-6deg); } }
+@keyframes dieToss { 0% { transform: translate(0, 0) rotate(0); } 45% { transform: translate(-6px, -100px) rotate(-400deg); } 80% { transform: translate(0, 4px) rotate(-700deg); } 90% { transform: translate(0, -8px) rotate(-715deg); } 100% { transform: translate(0, 0) rotate(-720deg); } }
+@keyframes arcFlash { 0%, 100% { opacity: 1; } 25%, 75% { opacity: .35; } 50% { opacity: 1; } }
+html.calm .wordmark.logo-rolling .logo-cup-body { animation: cupRattle .7s ease-in-out; }
+html.calm .wordmark.logo-rolling .logo-die, html.calm .wordmark.logo-rolling .logo-arcs, html.calm .wordmark.logo-rolling .jig { animation: none; }
 @keyframes jiggle { 0%, 100% { transform: translateY(var(--dy, 0)) rotate(var(--r, 0deg)); } 30% { transform: translateY(calc(var(--dy, 0em) - .08em)) rotate(calc(var(--r, 0deg) * -1)); } 65% { transform: translateY(calc(var(--dy, 0em) + .03em)) rotate(calc(var(--r, 0deg) * 1.4)); } }
 @keyframes cupShake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }
 @keyframes arcPulse { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 1; } }

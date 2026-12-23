@@ -51,7 +51,7 @@ Responsive update approved for release on 22 December 2026. Details are recorded
 - **Everyone's scorecards** in the Menu, or tap a player at the top.
 
 ### Family
-- **Rattle** is the name on the home screen: the plum dice cup logo, mid-shake with gold motion lines, next to a title whose letters tilt as if they're being rattled, with "Shake up game night." under it. When the home screen opens, the cup shakes and the letters jiggle once (not with Calm motion on). The app icon and browser tab icon are the shaking cup with a die coming out.
+- **Rattle** is the name on the home screen: the plum dice cup logo, mid-shake with gold motion lines, next to a title whose letters tilt as if they're being rattled, with "Shake up game night." under it. When the home screen opens, the cup shakes and the letters jiggle once (not with Calm motion on). Tap the title to roll it: the cup rattles, the die flips out and lands on a new number, and the letters jiggle (with Calm motion on, the cup just rattles and the number changes). The app icon and browser tab icon are the shaking cup with a die coming out.
 - Each player picks an animal (tap it to change) and gets their own color.
 - A **Pass to…** screen between people's turns. It's skipped when the same person is still holding the device, such as in a solo game against computers.
 - **Game over podium** with medals and counting-up scores.

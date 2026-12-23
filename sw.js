@@ -1,5 +1,5 @@
 // Offline cache. Bump CACHE whenever you change any file, so devices pick up the new version.
-const CACHE = 'pass-and-roll-v22';
+const CACHE = 'pass-and-roll-v23';
 const FILES = [
   './',
   'index.html',

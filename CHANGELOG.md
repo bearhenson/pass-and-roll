@@ -11,6 +11,7 @@ Changes players can see, newest first, in the [Keep a Changelog](https://keepach
 - The game is now at https://bearhenson.github.io/rattle/. The old pass-and-roll link no longer works, so delete the old home screen icon and add Rattle again.
 - The cup logo now sits next to the Rattle title, and the browser tab shows the cup instead of a 🎲.
 - New "Shake" look: the cup icon has gold motion lines, the Rattle title letters tilt like they're being rattled, and both jiggle once when the home screen opens (Calm motion turns this off).
+- Tap the Rattle title on the start screen to roll it: the cup rattles with dice sounds, the die flips out and lands on a new number.
 
 ## 2026-12-22
 
