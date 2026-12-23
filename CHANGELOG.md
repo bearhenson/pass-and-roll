@@ -10,6 +10,7 @@ Changes players can see, newest first, in the [Keep a Changelog](https://keepach
 - New app icon: the plum dice cup with an ivory die coming out, on the night background.
 - The game is now at https://bearhenson.github.io/rattle/. The old pass-and-roll link no longer works, so delete the old home screen icon and add Rattle again.
 - The cup logo now sits next to the Rattle title, and the browser tab shows the cup instead of a 🎲.
+- New "Shake" look: the cup icon has gold motion lines, the Rattle title letters tilt like they're being rattled, and both jiggle once when the home screen opens (Calm motion turns this off).
 
 ## 2026-12-22
 

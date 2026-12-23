@@ -118,7 +118,9 @@ const miniDie = (v, cls = '') => `<span class="mini-die ${cls}" aria-hidden="tru
   `<i${PIPS[v].includes(k) ? '' : ' class="off"'}></i>`).join('')}</span>`;
 
 // The Rattle logo: the plum dice cup with a die coming out (same drawing as the app icon).
-const LOGO_CUP = `<svg class="logo-cup" aria-hidden="true" viewBox="0 0 120 120"><defs><linearGradient id="logoPlum" x1="0" x2="1"><stop offset="0" stop-color="#3f1636"/><stop offset=".38" stop-color="#8e3b70"/><stop offset=".5" stop-color="#b0558c"/><stop offset=".72" stop-color="#6c2854"/><stop offset="1" stop-color="#3f1636"/></linearGradient></defs><g transform="translate(-3 2) rotate(-10 60 70)"><ellipse cx="60" cy="46" rx="47.5" ry="11.5" fill="none" stroke="#e6b44a" stroke-width="1.6"/><ellipse cx="60" cy="46" rx="46" ry="10" fill="#1b0a16" stroke="#b0558c" stroke-width="3"/><g transform="translate(40 6) rotate(18 23.0 23.0) scale(0.46)"><rect x="6" y="10" width="88" height="88" rx="20" fill="#cbbd9f"/><rect x="6" y="6" width="88" height="88" rx="20" fill="#fbf7ee"/><circle cx="30" cy="30" r="9" fill="#26223f"/><circle cx="50" cy="50" r="9" fill="#26223f"/><circle cx="70" cy="70" r="9" fill="#26223f"/></g><path d="M14,46 A46,10 0 0 0 106,46 L94,114 L26,114 Z" fill="url(#logoPlum)"/><polygon points="18.2,70 101.8,70 101.1,74 18.9,74" fill="#e6b44a"/><polygon points="23.5,100 96.5,100 95.8,104 24.2,104" fill="#e6b44a"/><path d="M14,46 A46,10 0 0 0 106,46" fill="none" stroke="#b0558c" stroke-width="3"/></g></svg>`;
+// The title letters sit at small tilts so they look rattled; CSS jiggles them when the home screen opens.
+const WORD_RATTLE = [...'Rattle'].map((ch, i) => `<span class="jig" style="--i:${i}">${ch}</span>`).join('');
+const LOGO_CUP = `<svg class="logo-cup" aria-hidden="true" viewBox="-4 0 128 120"><defs><linearGradient id="logoPlum" x1="0" x2="1"><stop offset="0" stop-color="#3f1636"/><stop offset=".38" stop-color="#8e3b70"/><stop offset=".5" stop-color="#b0558c"/><stop offset=".72" stop-color="#6c2854"/><stop offset="1" stop-color="#3f1636"/></linearGradient></defs><g class="logo-arcs" fill="none" stroke="#ffc83d" stroke-linecap="round"><path d="M16.8,54.3 A46,46 0 0 0 16.8,85.7" stroke-width="6"/><path d="M4.0,49.5 A60,60 0 0 0 4.0,90.5" stroke-width="4.5" opacity=".7"/><path d="M103.2,54.3 A46,46 0 0 1 103.2,85.7" stroke-width="6"/><path d="M116.0,49.5 A60,60 0 0 1 116.0,90.5" stroke-width="4.5" opacity=".7"/></g><g class="logo-cup-body"><g transform="translate(0 2) scale(.82) translate(13 13) rotate(-10 60 70)"><ellipse cx="60" cy="46" rx="47.5" ry="11.5" fill="none" stroke="#e6b44a" stroke-width="1.6"/><ellipse cx="60" cy="46" rx="46" ry="10" fill="#1b0a16" stroke="#b0558c" stroke-width="3"/><g transform="translate(40 6) rotate(18 23.0 23.0) scale(0.46)"><rect x="6" y="10" width="88" height="88" rx="20" fill="#cbbd9f"/><rect x="6" y="6" width="88" height="88" rx="20" fill="#fbf7ee"/><circle cx="30" cy="30" r="9" fill="#26223f"/><circle cx="50" cy="50" r="9" fill="#26223f"/><circle cx="70" cy="70" r="9" fill="#26223f"/></g><path d="M14,46 A46,10 0 0 0 106,46 L94,114 L26,114 Z" fill="url(#logoPlum)"/><polygon points="18.2,70 101.8,70 101.1,74 18.9,74" fill="#e6b44a"/><polygon points="23.5,100 96.5,100 95.8,104 24.2,104" fill="#e6b44a"/><path d="M14,46 A46,10 0 0 0 106,46" fill="none" stroke="#b0558c" stroke-width="3"/></g></g></svg>`;
 
 // ================================================================== home
 function setupScreen() {
@@ -127,7 +129,7 @@ function setupScreen() {
       <header class="hero">
         <div class="toy" id="toy" aria-label="Tap the dice to toss them"></div>
         <div class="title">
-          <h1 class="wordmark">${LOGO_CUP}<span>Rattle</span></h1>
+          <h1 class="wordmark" aria-label="Rattle">${LOGO_CUP}<span class="word" aria-hidden="true">${WORD_RATTLE}</span></h1>
           <p class="slogan">Shake up game night.</p>
         </div>
       </header>
@@ -193,7 +195,7 @@ function resumeScreen() {
   return `
     <div class="home resume-home">
       <header class="hero small">
-        <h1 class="wordmark">${LOGO_CUP}<span>Rattle</span></h1>
+        <h1 class="wordmark" aria-label="Rattle">${LOGO_CUP}<span class="word" aria-hidden="true">${WORD_RATTLE}</span></h1>
         <p class="tagline">Welcome back! Your game is right where you left it.</p>
       </header>
       <section class="panel resume">
