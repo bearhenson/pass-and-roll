@@ -39,7 +39,7 @@ Scott confirmed the primary review devices: iPhone 13 mini, iPad mini 6 and MacB
 - Code and documentation reviewed: pure scoring and turn engine, seeded Duplicate dice, bots and coach, records, persistence, UI event flow, dice rendering and physics, sound/music, service worker and manifest.
 - `npm test`: 31 tests passed on 22 December 2026, covering scoring, turns, Duplicate, bot games, records, coach and physics.
 - Local baseline `main` at d6eb410 matches GitHub main. GitHub reports no open issues or pull requests; Pages deployment for that commit succeeded. The committed workflow checks CHANGELOG coverage; it does not run the Node tests.
-- Four icon PNGs were already modified before onboarding and have not been changed or included in onboarding work.
+- The four app icons were replaced with the Rattle cup icons in December 2026. BRAND.md covers the logo, icons, colors and lettering.
 - Notion rule answers confirm Color Full House = 15 and five matching colors score a flush, not Color Full House. Joker applicability to color boxes is answered yes; combined number/color bonuses and original scorecard order still require investigation.
 - The subsequent local design audit checked rendered phone/tablet/desktop layouts, long names, 200% root text, contrast reference colors, keyboard behavior, core turn/recovery flows and synthetic completion with badges. Cached reload with the local server stopped retained the held die and remaining roll count. Physical-device Safari/VoiceOver, installation/update behavior, hardware shake/flick/audio and full human playthrough remain unverified.
 
