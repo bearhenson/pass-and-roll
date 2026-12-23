@@ -8,6 +8,8 @@ Changes players can see, newest first, in the [Keep a Changelog](https://keepach
 
 - The game is now called **Rattle**, with "Shake up game night." under the title on the home screen.
 - New app icon: the plum dice cup with an ivory die coming out, on the night background.
+- The game is now at https://bearhenson.github.io/rattle/. The old pass-and-roll link no longer works, so delete the old home screen icon and add Rattle again.
+- The cup logo now sits next to the Rattle title, and the browser tab shows the cup instead of a 🎲.
 
 ## 2026-12-22
 

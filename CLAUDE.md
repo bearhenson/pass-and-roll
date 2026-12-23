@@ -16,7 +16,7 @@ Several family members of different skill levels build this together with Claude
 - **Tests must pass:** `npm test` (Node's built-in test runner). Add a test for every scoring rule or bug fix.
 - **Pass-and-play UX matters most:** big tap targets (44px or more), readable at arm's length, works one-handed in portrait on a small phone (iPhone SE width, 375px) up to a desktop. The full 3D roll plays on every device; movement is turned down only by the game's own **Calm motion** switch in the Menu, not the phone's Reduce Motion setting.
 - **Keep `README.md` current.** Every change that adds, removes or changes a feature also updates the Features list in `README.md`, in the same commit.
-- **Don't use the trademarked name, logo, or artwork** of the original game in anything we publish. In code and the UI, the 50-point box is "5 of a Kind". The app's name is "Rattle" (it was "Pass & Roll" until December 2026; the repo, web address, Mac folder and saved-game keys keep the old name so nothing breaks).
+- **Don't use the trademarked name, logo, or artwork** of the original game in anything we publish. In code and the UI, the 50-point box is "5 of a Kind". The app's name is "Rattle" (it was "Pass & Roll" until December 2026; the repo is now `bearhenson/rattle` and the game is at https://bearhenson.github.io/rattle/; the Mac folder, Notion project label and saved-game keys keep the old name).
 
 ## Map
 - `index.html`, `styles.css`: the page and its look
@@ -51,7 +51,7 @@ Notion is the master copy of every Markdown file in this project: README, `CLAUD
 - On Scott's Mac, `~/Projects/.notion-sync/SYNC.md` has the steps and a helper that does them.
 
 ## Hosting
-**This project:** Tier 0: an installable web app on GitHub Pages, served from the public repo `bearhenson/pass-and-roll` (branch `main`, root folder), live at https://bearhenson.github.io/pass-and-roll/.
+**This project:** Tier 0: an installable web app on GitHub Pages, served from the public repo `bearhenson/rattle` (branch `main`, root folder), live at https://bearhenson.github.io/rattle/. The old https://bearhenson.github.io/pass-and-roll/ link stopped working when the repo was renamed on 22 December 2026.
 
 Scott's hosting strategy applies (Notion: Project Docs › Notion Claude Projects › `docs/HOSTING.md`). When this project needs something its host can't do, pick the lowest tier that works:
 1. Everything happens in the browser: GitHub Pages (Tier 0).

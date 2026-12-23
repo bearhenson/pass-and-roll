@@ -3,9 +3,9 @@
 You don't need to know how to code. You describe what you want and Claude Code does the typing. The rest of the family reviews it, and then we play.
 
 ## One-time setup (each person)
-1. **Make a GitHub account** at github.com, and accept Scott's invite to the `pass-and-roll` repository.
+1. **Make a GitHub account** at github.com, and accept Scott's invite to the `rattle` repository.
 2. **Open Claude Code** in whichever way you like:
-   - **In a browser:** claude.ai/code. Connect GitHub and pick `pass-and-roll`. Nothing to install.
+   - **In a browser:** claude.ai/code. Connect GitHub and pick `rattle`. Nothing to install.
    - **On a computer:** the Claude desktop app, or `claude` in a terminal, inside a copy of the project.
 3. That's it. Claude reads `CLAUDE.md` automatically, so it already knows our rules and constraints.
 
@@ -26,6 +26,7 @@ You don't need to know how to code. You describe what you want and Claude Code d
 - The old iPad mini is our referee for "how it's supposed to work."
 
 ## Playing it
-- **At home:** open https://bearhenson.github.io/pass-and-roll/.
+- **At home:** open https://bearhenson.github.io/rattle/.
 - **On iPhone or iPad:** open the link in Safari, tap Share, then **Add to Home Screen**. It then works offline on trains and planes.
 - **On a computer:** same link; in Chrome or Edge, choose "Install app".
+- **Still have the old Pass & Roll icon?** The old link stopped working when the game became Rattle. Delete the old icon (press and hold it, then Remove App), open https://bearhenson.github.io/rattle/ in Safari and add it to the Home Screen again. On iPhone and iPad the new icon may start with empty family records, because each home screen app keeps its own.

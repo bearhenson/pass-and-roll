@@ -11,4 +11,5 @@ The game is called **Rattle**, with "Shake up game night." under the title on th
 ## Consequences
 - The title, home screen name and icon match the game's look.
 - Old names remain behind the scenes (the web address and repo), which may confuse a new helper; the README and CLAUDE.md explain it.
+- Update, 22 December 2026: Scott renamed the repo to `bearhenson/rattle`, so the game moved to https://bearhenson.github.io/rattle/. He chose not to keep a redirect at the old pass-and-roll link; family members delete the old icon and add Rattle again.
 - Searching "Rattle" in app stores mostly shows baby rattle apps, which doesn't matter for a family game shared by link.
