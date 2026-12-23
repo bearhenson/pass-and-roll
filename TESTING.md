@@ -1,4 +1,4 @@
-# Testing Pass & Roll
+# Testing Rattle
 
 How to check a change before the family plays it. Someone else in the family plays a change before it's merged.
 

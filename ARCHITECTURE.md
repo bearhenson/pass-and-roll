@@ -1,10 +1,10 @@
-# Pass & Roll architecture
+# Rattle architecture
 
 How the game is put together, as of 17 December 2026. The README describes every feature, CLAUDE.md has the file map, and `docs/RULES.md` has the rules; this page is how the parts fit. Big choices and why we made them are in `docs/adr/`.
 
 ## The big picture
 
-Pass & Roll is a pass-and-play dice game for 1 to 4 players on one device. It's a static web app (plain HTML, CSS and JavaScript ES modules, no build step or packages) that works offline once opened. Its code is in the public repo `bearhenson/pass-and-roll`, and GitHub Pages serves `main` at https://bearhenson.github.io/pass-and-roll/ (Tier 0), so anything merged to `main` goes live.
+Rattle (called Pass & Roll until December 2026) is a pass-and-play dice game for 1 to 4 players on one device. It's a static web app (plain HTML, CSS and JavaScript ES modules, no build step or packages) that works offline once opened. Its code is in the public repo `bearhenson/pass-and-roll`, and GitHub Pages serves `main` at https://bearhenson.github.io/pass-and-roll/ (Tier 0), so anything merged to `main` goes live.
 
 ## Layers
 
@@ -45,7 +45,7 @@ None to run it. Node's built-in test runner runs the tests (`npm test`), and Pyt
 
 ## Related projects
 
-Liar's Dice copied Pass & Roll's dice, physics, sounds and look. It never changes Pass & Roll; fixes are copied across by hand.
+Liar's Dice copied this game's dice, physics, sounds and look, back when it was called Pass & Roll. It never changes Rattle; fixes are copied across by hand.
 
 ## Local device preview
 

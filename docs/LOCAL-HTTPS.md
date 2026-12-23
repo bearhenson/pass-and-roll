@@ -2,7 +2,7 @@
 
 ## Current preview
 
-Pass & Roll's local review is served from this Mac at https://Scotts-MacBook-Air-2.local:8444/. Open that address in Safari on the iPhone 13 mini and iPad mini 6 while they are on the same Wi-Fi as the Mac. Keep the Mac awake.
+Rattle's local review is served from this Mac at https://Scotts-MacBook-Air-2.local:8444/. Open that address in Safari on the iPhone 13 mini and iPad mini 6 while they are on the same Wi-Fi as the Mac. Keep the Mac awake.
 
 Mac-only address: https://localhost:8444/. If the hostname cannot be resolved, the current Wi-Fi fallback is https://192.168.4.207:8444/; the IP can change, so prefer the hostname. Use one address consistently because each origin has separate saved progress.
 
@@ -18,7 +18,7 @@ npm run preview
 
 Leave that Terminal running. Ctrl-C stops it. If Codex started it in a managed session, ask Codex to stop the preview. Check whether port 8444 is already running before starting another copy.
 
-Port 8443 belongs to Earthword; Pass & Roll uses 8444 so both previews can run independently.
+Port 8443 belongs to Earthword; Rattle uses 8444 so both previews can run independently.
 
 ## Existing certificate trust
 

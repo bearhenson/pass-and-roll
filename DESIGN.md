@@ -1,4 +1,4 @@
-# Pass & Roll design baseline
+# Rattle design baseline
 
 ## Status and authority
 

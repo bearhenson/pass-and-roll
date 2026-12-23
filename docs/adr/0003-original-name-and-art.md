@@ -1,6 +1,6 @@
 # 0003. Our own name and art, not the original game's
 
-Date: 2026-12-12 · Status: Accepted
+Date: 2026-12-12 · Status: Accepted; the name is updated by 0006 (Rattle)
 
 ## Context
 The game is modeled on a 2010 iPad game whose name, logo and artwork are trademarked.

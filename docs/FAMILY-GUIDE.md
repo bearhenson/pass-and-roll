@@ -1,4 +1,4 @@
-# Building Pass & Roll together
+# Building Rattle together
 
 You don't need to know how to code. You describe what you want and Claude Code does the typing. The rest of the family reviews it, and then we play.
 

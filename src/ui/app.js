@@ -123,7 +123,10 @@ function setupScreen() {
     <div class="home">
       <header class="hero">
         <div class="toy" id="toy" aria-label="Tap the dice to toss them"></div>
-        <h1 class="wordmark"><span>Pass</span> <em>&amp;</em> <span>Roll</span></h1>
+        <div class="title">
+          <h1 class="wordmark">Rattle</h1>
+          <p class="slogan">Shake up game night.</p>
+        </div>
       </header>
       <div id="setup-body">${setupBody()}</div>
     </div>`;
@@ -187,7 +190,7 @@ function resumeScreen() {
   return `
     <div class="home resume-home">
       <header class="hero small">
-        <h1 class="wordmark"><span>Pass</span> <em>&amp;</em> <span>Roll</span></h1>
+        <h1 class="wordmark">Rattle</h1>
         <p class="tagline">Welcome back! Your game is right where you left it.</p>
       </header>
       <section class="panel resume">
