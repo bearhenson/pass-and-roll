@@ -135,7 +135,23 @@ h1, h2, p { margin: 0; }
   text-shadow: 0 4px 0 rgba(0,0,0,.25);
 }
 .wordmark { display: inline-flex; align-items: center; gap: .12em; }
-.logo-cup { width: 1.05em; height: 1.05em; flex: none; overflow: visible; filter: drop-shadow(0 3px 0 rgba(0,0,0,.25)); }
+.logo-cup { width: 1.15em; height: 1.08em; flex: none; overflow: visible; filter: drop-shadow(0 3px 0 rgba(0,0,0,.25)); }
+/* Shake look: tilted letters, and a one-time jiggle of the cup and letters when the screen opens. */
+.wordmark .word { display: inline-flex; }
+.wordmark .jig { display: inline-block; transform: translateY(var(--dy, 0)) rotate(var(--r, 0deg)); }
+.wordmark .jig:nth-child(1) { --r: -7deg; }
+.wordmark .jig:nth-child(2) { --r: 5deg; --dy: -.04em; }
+.wordmark .jig:nth-child(3) { --r: -4deg; --dy: .03em; }
+.wordmark .jig:nth-child(4) { --r: 6deg; --dy: -.03em; }
+.wordmark .jig:nth-child(5) { --r: -5deg; --dy: .04em; }
+.wordmark .jig:nth-child(6) { --r: 4deg; --dy: -.02em; }
+.wordmark .jig { animation: jiggle .5s ease-in-out calc(.25s + var(--i) * .05s) 2; }
+.logo-cup-body { transform-box: view-box; transform-origin: 50% 80%; animation: cupShake .25s ease-in-out .2s 4; }
+.logo-arcs { animation: arcPulse 1s ease-out .2s 1 both; }
+@keyframes jiggle { 0%, 100% { transform: translateY(var(--dy, 0)) rotate(var(--r, 0deg)); } 30% { transform: translateY(calc(var(--dy, 0em) - .08em)) rotate(calc(var(--r, 0deg) * -1)); } 65% { transform: translateY(calc(var(--dy, 0em) + .03em)) rotate(calc(var(--r, 0deg) * 1.4)); } }
+@keyframes cupShake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }
+@keyframes arcPulse { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 1; } }
+html.calm .wordmark .jig, html.calm .logo-cup-body, html.calm .logo-arcs { animation: none; }
 .slogan { margin-top: 6px; color: var(--sun); font-size: clamp(.95rem, 3.6vw, 1.15rem); font-weight: 800; white-space: nowrap; }
 .tagline { margin-top: 10px; color: #d9d3f5; font-size: 1.02rem; }
 
