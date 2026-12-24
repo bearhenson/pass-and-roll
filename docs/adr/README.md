@@ -10,6 +10,7 @@ Short notes on the big choices in Rattle: what we decided, why, and what it cost
 | 0004 | `0004-local-https.md`: trusted local HTTPS device review with public assets only | Accepted |
 | 0005 | `0005-mit-license.md`: MIT License, copyright 2026 Scott Henson | Accepted |
 | 0006 | `0006-rattle-name.md`: the game is called Rattle | Accepted |
+| 0007 | `0007-player-cups.md`: each player's cup is kept on the device, under their name | Accepted |
 
 ## Writing a new one
 

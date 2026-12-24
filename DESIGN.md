@@ -14,8 +14,9 @@ Keep the warm game-night identity: felt table, dice cup, tumbling dice, animal a
 
 ## Key flows
 
-- Setup: choose Classic or Rainbow, optional Duplicate, players and animals; start with Let's roll.
-- Turn: roll using the button or cup; optionally use flick or shake; hold dice; select a score and confirm. Preserve button alternatives to gestures.
+- Setup: choose Classic or Rainbow, optional Duplicate, players, animals and cups; start with Let's roll.
+- Cups: tap a cup during setup, or Decorate the cups in the Menu, to pick its color and stickers. The current player's cup shows on the table and the next player's on the handoff.
+- Turn: roll using the button or cup, holding either to keep the cup rattling; optionally use flick or shake; hold dice; select a score and confirm. Preserve button alternatives to gestures.
 - Recovery: cancel a score selection, undo the last score until the next roll, confirm before ending a game, resume a saved game after closing the app.
 - Handoff and completion: clearly identify the next human, allow computer turns, then show final standings and device-local records.
 - Offline: show readiness after caching; saved play must remain usable without a connection. Explain unavailable browser capabilities through accessible feedback.
