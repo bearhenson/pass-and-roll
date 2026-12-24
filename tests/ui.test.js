@@ -5,6 +5,8 @@ import vm from 'node:vm';
 import * as engine from '../src/engine/game.js';
 import * as scoring from '../src/engine/scoring.js';
 import * as records from '../src/engine/records.js';
+import * as cupstore from '../src/ui/cupstore.js';
+import * as shake from '../src/ui/shake.js';
 
 // Run the actual UI handlers with drawing disabled; saves and game rules remain real.
 function loadUI() {
@@ -12,23 +14,23 @@ function loadUI() {
   const storage = new Map([['passandroll.game.v2', JSON.stringify({ game: original, seats: [{ emoji: '🦊' }] })]]);
   const elements = new Map([['app', {}], ['layer', {}]]);
   const context = vm.createContext({
-    ...engine, ...scoring, ...records,
+    ...engine, ...scoring, ...records, ...cupstore, ...shake, performance, CupEditor: class { reset() {} },
     localStorage: { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v), removeItem: (k) => storage.delete(k) },
     document: {
-      getElementById: (id) => elements.get(id),
+      getElementById: (id) => elements.get(id), querySelector: () => null,
       createElement: () => ({ setAttribute() {} }),
       body: { prepend: (el) => elements.set(el.id, el) },
       documentElement: { classList: { toggle() {}, contains: () => false } },
       addEventListener() {},
     },
     window: { addEventListener() {} }, navigator: {},
-    setMuted() {}, playTap() {},
+    setMuted() {}, playTap() {}, setTimeout, audioContext() {},
   });
   const source = readFileSync(new URL('../src/ui/app.js', import.meta.url), 'utf8')
     .replace(/^import .*;$/gm, '').replace(/\nrender\(\);\n/, '\n');
   vm.runInContext(source + `
     render = () => {};
-    globalThis.uiTest = { actions, save, state: () => ({ game, ui }),
+    globalThis.uiTest = { actions, save, startShake, finishShake, changeCup, cupOf, setTable: (t) => { table = t; }, state: () => ({ game, ui }),
       overlay: (value) => { ui.overlay = value; }, select: (value) => { ui.pending = value; } };
   `, context);
   return { context, storage, elements, ...context.uiTest };
@@ -63,6 +65,39 @@ test('paused overlays block holding, selecting and confirming scores', () => {
   assert.equal(h.storage.get('passandroll.game.v2'), before);
   assert.equal(h.state().ui.pending, 'chance');
   assert.equal(h.state().game.dice[0].held, false);
+});
+
+test('holding Roll takes one roll, however long the cup shakes', async () => {
+  const h = loadUI();
+  const calls = [];
+  h.setTable({ setCupReady() {}, beginShake: () => { calls.push('shake'); }, endShake: async () => { calls.push('pour'); } });
+  h.actions.resume();
+  h.overlay('menu');
+  h.startShake('hold');
+  assert.deepEqual(calls, [], 'not while the game is paused');
+  h.overlay(null);
+  h.startShake('hold');
+  h.actions.roll();
+  h.startShake('hold');
+  assert.equal(h.state().game.rollsLeft, 1);
+  assert.equal(h.state().ui.rolling, true);
+  h.finishShake();
+  await new Promise((r) => setTimeout(r));
+  assert.deepEqual(calls, ['shake', 'pour']);
+  assert.equal(h.state().ui.rolling, false);
+});
+
+test('a cup changed during a game is kept with that player', () => {
+  const h = loadUI();
+  assert.equal(h.cupOf(0).color, 'orange');
+  h.actions.resume();
+  assert.equal(h.changeCup(0, { color: 'blue', list: [] }), true);
+  assert.equal(h.cupOf(0).color, 'blue');
+  const id = JSON.parse(h.storage.get('passandroll.game.v2')).seats[0].cup;
+  assert.equal(JSON.parse(h.storage.get('passandroll.cups.v1'))[id].color, 'blue');
+  h.context.localStorage.setItem = () => { throw new Error('full'); };
+  assert.equal(h.changeCup(0, { color: 'red', list: [] }), false);
+  assert.equal(h.cupOf(0).color, 'blue', 'no room: the cup stays as it was');
 });
 
 test('unavailable saving and motion show useful recovery messages', () => {

@@ -3,6 +3,7 @@
 //
 // The table never decides a number. It is told what the dice show and animates to it.
 
+import { cupHTML, paintCup } from './cups.js';
 import { simulateThrow, restingOrientation, qMatrix, qRotate, qSlerp, FACE_ROT, FACE_NORMAL } from './physics.js';
 
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -27,6 +28,7 @@ function css(q, tx = 0, ty = 0, tz = 0) {
 
 const PLAYBACK = 0.78; // roll playback speed (1 = as simulated)
 const ease = (t) => 1 - (1 - t) ** 3;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export class DiceTable {
   /**
@@ -61,7 +63,7 @@ export class DiceTable {
           </div>`).join('')}
         ${this.dice.map((_, i) => `<div class="hit" data-i="${i}" role="button" tabindex="0"></div>`).join('')}
       </div></div>
-      ${rail ? '<button class="cup" aria-label="Roll the dice" tabindex="-1"><span class="cup-body"></span><span class="cup-rim"></span></button>' : ''}`;
+      ${rail ? '<button class="cup" aria-label="Roll the dice" tabindex="-1"></button>' : ''}`;
     this.floor = el.querySelector('.floor');
     this.cupEl = el.querySelector('.cup');
     if (this.cupEl) {
@@ -117,7 +119,17 @@ export class DiceTable {
     this.layout();
   }
 
-  destroy() { this.resizeObserver.disconnect(); cancelAnimationFrame(this.anim); }
+  destroy() { this.resizeObserver.disconnect(); cancelAnimationFrame(this.anim); this.stopRattle(); }
+
+  // Whose cup it is: its color and stickers (see cups.js). A different cup pops into place.
+  setCup(cup) {
+    if (!this.cupEl || (this.cup?.color === cup.color && this.cup.list === cup.list)) return;
+    const swapped = !!this.cup;
+    this.cup = cup;
+    this.cupEl.innerHTML = cupHTML(cup, 360);
+    if (swapped) this.cupEl.firstElementChild.classList.add('new');
+    paintCup(this.cupEl, cup.list);
+  }
 
   layout() {
     const w = this.el.clientWidth || 340;
@@ -165,7 +177,7 @@ export class DiceTable {
     }
     if (this.cupEl) {
       // Resting spot: the right end of the rail. Rolling spot: front and center of the tray.
-      const cw = this.size * 1.7; const ch = this.size * 1.9;
+      const cw = this.size * 1.7; const ch = cw * 1.19;
       const restLeft = this.w - cw - 2;
       const restTop = (this.trayH + this.railH) * 0.95 + 22 - ch - 4;
       const rollLeft = this.w / 2 - cw / 2;
@@ -277,6 +289,7 @@ export class DiceTable {
   sync(dice, { waiting = false } = {}) {
     cancelAnimationFrame(this.anim);
     this.busy = false;
+    this.stopRattle();
     this.el.classList.remove('cup-on', 'cup-shake', 'cup-toss');
     this.el.querySelectorAll('.in-cup').forEach((e) => e.classList.remove('in-cup'));
     this.allInCup = false;
@@ -380,44 +393,62 @@ export class DiceTable {
     const idx = dice.map((d, i) => (d.held ? -1 : i)).filter((i) => i >= 0);
     if (!idx.length) return Promise.resolve();
     if (!this.hasRail) return this.throwDice(dice, idx, power, null);
-    if (reducedMotion()) {
-      // No flying dice, but the roll still takes a real moment: the cup rattles, then the dice appear.
-      this.busy = true;
-      this.hideInCup(idx);
-      this.el.classList.add('cup-on');
-      let n = 0;
-      const rattle = setInterval(() => { this.onHit(0.12 + Math.random() * 0.25); if (++n >= 18) clearInterval(rattle); }, 90);
-      return new Promise((r) => setTimeout(r, 1900)).then(() => {
-        this.el.classList.remove('cup-on');
-        return this.throwDice(dice, idx, power, null);
-      });
-    }
-    this.busy = true;
-    return this.shakeCup(idx).then((cup) => this.throwDice(dice, idx, power, cup));
+    // With Calm motion there are no flying dice, but the roll still takes a real moment.
+    return this.beginShake(dice, { steady: true })
+      .then(() => wait(reducedMotion() ? 1900 : 1050))
+      .then(() => this.endShake(dice, power));
   }
 
-  // The dice cup: it rises at the front of the table, the loose dice hop in, it rattles,
-  // then tips forward and the dice pour out across the felt.
-  shakeCup(idx) {
-    const cup = { x: this.w / 2, y: this.trayH - this.size * 0.3 };
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    this.el.classList.remove('cup-toss');
+  /**
+   * The dice cup rises at the front of the table, the loose dice hop in, and it rattles until
+   * endShake. Shaking the phone makes its own noise, one rattle() per jolt; with `steady`
+   * (tapping or holding Roll) the dice clatter by themselves.
+   */
+  beginShake(dice, { steady = false } = {}) {
+    cancelAnimationFrame(this.anim);
+    this.busy = true;
+    this.shaking = true;
+    this.el.classList.remove('waiting', 'cup-toss');
     this.el.classList.add('cup-on');
+    const idx = dice.map((d, i) => (d.held ? -1 : i)).filter((i) => i >= 0);
+    const cup = { x: this.w / 2, y: this.trayH - this.size * 0.3 };
     const loose = idx.filter((i) => !this.dieEls[i].classList.contains('in-cup'));
     const targets = this.dice.map((d, i) => (loose.includes(i) ? { x: cup.x, y: cup.y, z: this.size * 1.2, q: d.q } : null));
-    const hopIn = loose.length ? this.tween(targets, 300, true) : new Promise((r) => setTimeout(r, 320));
-    return hopIn.then(() => {
+    const hopIn = reducedMotion() ? Promise.resolve() : loose.length ? this.tween(targets, 300, true) : wait(320);
+    this.shakeReady = hopIn.then(() => {
+      if (!this.shaking) return; // the table was cleared meanwhile
       this.hideInCup(idx);
       this.el.classList.add('cup-shake');
+      // Louder at each end of the cup's swing, so a long shake has a beat instead of a buzz.
       let n = 0;
-      const rattle = setInterval(() => { this.onHit(0.12 + Math.random() * 0.25); if (++n >= 12) clearInterval(rattle); }, 85);
-      return wait(1050);
-    }).then(() => {
-      this.el.classList.remove('cup-shake');
-      this.el.classList.add('cup-toss');
-      setTimeout(() => this.el.classList.remove('cup-on', 'cup-toss'), 520);
-      return cup;
+      if (steady) this.steady = setInterval(() => this.rattle((n++ % 2 ? 0.1 : 0.5) + Math.random() * 0.3), 85);
     });
+    return this.shakeReady;
+  }
+
+  // One jolt: the dice clatter in the cup. strength: 0 to 1.
+  rattle(strength = 0.5) {
+    if (this.shaking) this.onHit(0.1 + 0.35 * Math.min(1, strength));
+  }
+
+  stopRattle() { clearInterval(this.steady); this.shaking = false; }
+
+  // The shaking is over: the cup tips forward and the dice pour out across the felt, landing on
+  // the engine's values. Resolves when they have settled.
+  async endShake(dice, power = 1) {
+    await this.shakeReady;
+    if (!this.shaking) return undefined;
+    this.stopRattle();
+    this.el.classList.remove('cup-shake');
+    const idx = dice.map((d, i) => (d.held ? -1 : i)).filter((i) => i >= 0);
+    if (!idx.length) { this.el.classList.remove('cup-on'); this.busy = false; return undefined; } // every die was held
+    if (reducedMotion()) {
+      this.el.classList.remove('cup-on');
+      return this.throwDice(dice, idx, power, null);
+    }
+    this.el.classList.add('cup-toss');
+    setTimeout(() => this.el.classList.remove('cup-on', 'cup-toss'), 520);
+    return this.throwDice(dice, idx, power, { x: this.w / 2, y: this.trayH - this.size * 0.3 });
   }
 
   throwDice(dice, idx, power, cup) {

@@ -11,6 +11,7 @@ How Rattle looks and sounds, so the game, its icon and anything we make about it
 ## Logo: Shake
 
 - **The mark** is a plum dice cup, tipped slightly, with one ivory die coming out of the top and gold motion lines on both sides, as if it's mid-shake.
+- **Players' cups** share the logo cup's shape and gold bands but come in 10 colors with stickers. Plum is one of them; the logo itself is always plum.
 - **The wordmark** is the cup followed by "Rattle" in heavy rounded lettering, ivory on night, with each letter tilted a little (about -7° to +6°) and nudged up or down, as if being rattled.
 - **Full lockup:** cup, wordmark, and "Shake up game night." in gold underneath.
 - **Motion:** when the start screen opens, the cup shakes and the letters jiggle once. Tapping the title rolls it: the cup rattles with dice sounds, tips, and the die flips out, spins, bounces and lands on a new number. With Calm motion on, the cup only rattles and the number changes. Never loop the animation or play it on its own after the opening.

@@ -4,7 +4,16 @@ Changes players can see, newest first, in the [Keep a Changelog](https://keepach
 
 ## Unreleased
 
+### Added
+
+- Your own cup: every player has one, in a different color. Tap a cup on the home screen, or Decorate the cups in the Menu, to pick from 10 colors and add up to 5 stickers (an emoji, a photo, or one from your phone's emoji keyboard). Stickers wrap around the cup, and your cup comes back the next time you play under the same name.
+- Hold Roll, or the cup, to keep it rattling. The dice pour out when you let go. A quick tap still rolls the usual way.
+- The Pass to… screen shows the next player's cup.
+
 ### Changed
+
+- Shake to roll rattles for as long as you shake, and the dice pour out when you stop. Light and Hard both react to a slightly gentler shake than before.
+- The cup is rounder, with a curved rim, bands that follow its shape, a soft shine and shading.
 
 - The game is now called **Rattle**, with "Shake up game night." under the title on the home screen.
 - New app icon: the plum dice cup with an ivory die coming out, on the night background.
