@@ -8,6 +8,11 @@ Several family members of different skill levels build this together with Claude
 - Prefer small, focused changes. One feature or fix per branch and pull request.
 - When a request is ambiguous about **game rules**, ask. Don't guess.
 
+## How to write code: Ponytail
+`docs/PONYTAIL.md` holds the Ponytail rules ([github.com/DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail), MIT license): solve the whole problem with the least new code, reuse what's already here, add nothing nobody asked for, and end each reply with what you skipped and any risk. Follow it for every code change. Where it and this file differ, this file wins: the tests, README, CHANGELOG, decision records and Notion steps below are part of finishing a change, never "extra". Don't edit `docs/PONYTAIL.md` except to update it from Ponytail. The next line loads it into every Claude Code session:
+
+@docs/PONYTAIL.md
+
 ## Hard constraints
 - **No build step, no dependencies.** Plain HTML, CSS, and JavaScript ES modules. Anyone should be able to open it with `npm start` (a static server) and nothing else. Don't add frameworks, bundlers, or npm packages without the family agreeing.
 - **Offline first.** No network calls, accounts, analytics, ads, or CDNs. Every file the game uses must be listed in `sw.js` `FILES`. **Bump `CACHE` in `sw.js` on every change** so devices pick up the update.
