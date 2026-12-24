@@ -1,6 +1,6 @@
 # Rattle architecture
 
-How the game is put together, as of 17 December 2026. The README describes every feature, CLAUDE.md has the file map, and `docs/RULES.md` has the rules; this page is how the parts fit. Big choices and why we made them are in `docs/adr/`.
+How the game is put together, as of 23 December 2026. The README describes every feature, CLAUDE.md has the file map, and `docs/RULES.md` has the rules; this page is how the parts fit. Big choices and why we made them are in `docs/adr/`.
 
 ## The big picture
 

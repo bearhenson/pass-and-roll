@@ -16,6 +16,8 @@ Pick something, put your name next to it in a GitHub Issue, and build it with Cl
 ## 🎲 Milestone 2: Feel
 - [x] Better dice roll animation: 3D dice with physics (bounce, tumble, collide, settle)
 - [x] Shake-to-roll on phones (off by default, Hard or Light in the Menu) and flick-the-table to roll
+- [x] Hold Roll, or keep shaking the phone, and the cup rattles until you stop
+- [x] A cup for each player: 10 colors and wrap-around stickers, remembered by name on each device
 - [x] Sounds: dice rattle, "5 of a kind!" fanfare (with a mute switch in the Menu)
 - [x] Celebration when someone rolls 5 of a kind or a flush
 - [x] Undo the last score (in case of a mis-tap on the train), until the next player rolls

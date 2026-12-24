@@ -2,7 +2,7 @@
 
 Changes players can see, newest first, in the [Keep a Changelog](https://keepachangelog.com) style, starting from the repo's git history. When you ship a change players will notice, add a line under today's date (start the section if it isn't there).
 
-## Unreleased
+## 2026-12-23
 
 ### Added
 
